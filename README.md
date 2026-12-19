@@ -1,6 +1,4 @@
-# Team-Task-Board
 # Team Task Board
-
 A web app where a team can create tasks, assign them to members and track them from **To Do** to **Done**. This is our JavaScript team project at Passerelles Numériques Cambodia (WEP Generation 2027).
 
 **Live site:** _add the link after deployment_
