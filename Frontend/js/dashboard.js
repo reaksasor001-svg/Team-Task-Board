@@ -98,7 +98,7 @@ function render() {
   const total = tasks.length;
   const done = tasks.filter(function (t) { return t.status === "done"; }).length;
   const overdue = tasks.filter(function (t) { return isOverdue(t, today); });
-  const inProg = tasks.filter(function (t) { return t.status === "progress" && !isOverdue(t, today); });
+  const inProg = tasks.filter(function (t) { return (t.status === "progress" || t.status === "review") && !isOverdue(t, today); });
   const weekEnd = new Date(weekStart(today).getTime() + 7 * DAY);
   const dueThisWeek = inProg.filter(function (t) { return parseDate(t.due) < weekEnd; }).length;
   const pct = total ? Math.round(done / total * 100) : 0;
@@ -240,7 +240,7 @@ function renderTaskRows(today) {
     info.appendChild(el("small", "", (t.assignee || "Unassigned") + " · Due " + fmtDate(parseDate(t.due)) + " at " + fmtTime(dueTime(t)) + (isOverdue(t, today) ? " · Overdue" : "")));
 
     const select = el("select");
-    [["todo", "To Do"], ["progress", "In Progress"], ["done", "Completed"]].forEach(function (o) {
+    [["todo", "To Do"], ["progress", "In Progress"], ["review", "Review"], ["done", "Done"]].forEach(function (o) {
       const opt = el("option", "", o[1]);
       opt.value = o[0];
       opt.selected = t.status === o[0];
@@ -452,10 +452,12 @@ function pageHeader(title, description) {
   copy.appendChild(heading);
   copy.appendChild(el("p", "", description));
   const actions = el("div", "top-actions");
-  const addButton = el("button", "primary", "Add New Task");
-  addButton.type = "button";
-  addButton.addEventListener("click", openModal);
-  actions.appendChild(addButton);
+  if (currentPage === "dashboard" || currentPage === "tasks") {
+    const addButton = el("button", "primary", "+ Add New Task");
+    addButton.type = "button";
+    addButton.addEventListener("click", openModal);
+    actions.appendChild(addButton);
+  }
   header.appendChild(menuButton);
   header.appendChild(copy);
   header.appendChild(actions);
