@@ -16,7 +16,50 @@ const $ = function (id) { return document.getElementById(id); };
 let currentPage = document.body.dataset.page || "dashboard";
 const isDashboardPage = currentPage === "dashboard";
 const pageRenderers = Object.create(null);
+const API_URL = "http://localhost:5000/api";
 
+async function apiRequest(endpoint, options = {}) {
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + localStorage.getItem("token"),
+      ...options.headers
+    }
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "API request failed");
+  }
+
+  return data;
+}
+let availableTeams = [];
+
+async function loadAvailableTeams() {
+  try {
+    availableTeams = await apiRequest("/teams");
+
+    const select = $("taskTeam");
+
+    if (select) {
+      select.innerHTML = '<option value="">Choose a team</option>';
+
+      availableTeams.forEach(function (team) {
+        const option = document.createElement("option");
+        option.value = team._id;
+        option.textContent = team.name;
+        select.appendChild(option);
+      });
+    }
+
+    console.log("TEAMS FROM MONGODB:", availableTeams);
+  } catch (error) {
+    console.error("Could not load teams:", error);
+  }
+}
 let tasks = load(TASKS_KEY);
 let activity = load(ACTIVITY_KEY);
 let reminded = load(REMINDERS_KEY);
@@ -270,6 +313,27 @@ function renderTaskRows(today) {
 
 // ---------- Modal ----------
 const modal = $("modal");
+function addTeamSelector() {
+  const form = $("taskForm");
+  if (!form || $("taskTeam")) return;
+
+  const group = el("div", "form-group");
+  const label = el("label", "", "Select Team");
+  label.htmlFor = "taskTeam";
+
+  const select = el("select");
+  select.id = "taskTeam";
+  select.required = true;
+
+  select.appendChild(el("option", "", "Choose a team"));
+  select.options[0].value = "";
+
+  group.appendChild(label);
+  group.appendChild(select);
+
+  const submitButton = form.querySelector('[type="submit"]');
+  form.insertBefore(group, submitButton);
+}
 function openModal(dueDate) {
   modal.classList.remove("hidden");
   $("taskDue").value = dueDate ? (typeof dueDate === "string" ? dueDate : toInput(dueDate)) : toInput(new Date());
@@ -415,6 +479,9 @@ $("logoutBtn").addEventListener("click", function () {
 });
 
 function refreshVisiblePage() {
+  addTeamSelector();
+  loadAvailableTeams();
+
   if (isDashboardPage) render();
   else {
     renderPage(currentPage);

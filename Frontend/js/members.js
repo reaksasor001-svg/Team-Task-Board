@@ -4,7 +4,26 @@
   const teamsKey = "teamTaskBoard.teams.v1";
   const invitationsKey = "teamTaskBoard.invitations.v1";
   let storageListenerAdded = false;
+  const API_URL = "http://localhost:5000/api";
 
+  async function apiRequest(endpoint, options = {}) {
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + localStorage.getItem("token"),
+        ...options.headers
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "API request failed");
+    }
+
+    return data;
+  }
   function readList(key) {
     const value = JSON.parse(localStorage.getItem(key) || "[]");
     if (!Array.isArray(value)) throw new TypeError("Expected a list in local storage: " + key);
@@ -86,14 +105,25 @@
     const submit = el("button", "primary full", submitLabel);
     submit.type = "submit";
     form.appendChild(submit);
-    form.addEventListener("submit", function (event) {
+    form.addEventListener("submit", async function (event) {
       event.preventDefault();
+
       const values = {};
-      fields.forEach(function (field) { values[field.name] = form.elements[field.name].value; });
+      fields.forEach(function (field) {
+        values[field.name] = form.elements[field.name].value;
+      });
+
       error.textContent = "";
-      if (onSubmit(values, error)) {
-        dialog.close();
-        app.refreshPage();
+
+      try {
+        const success = await onSubmit(values, error);
+
+        if (success) {
+          dialog.close();
+          app.refreshPage();
+        }
+      } catch (err) {
+        error.textContent = err.message || "Something went wrong.";
       }
     });
     dialog.appendChild(form);
@@ -104,12 +134,27 @@
     dialog.showModal();
   }
 
-  function renderMembersPage(root) {
+  async function renderMembersPage(root) {
     root.appendChild(app.helpers.pageHeader("Team Members", "Manage your team, invite classmates, and balance workloads."));
 
     const email = (localStorage.getItem("currentEmail") || "").trim().toLowerCase();
     const currentUser = app.currentUser() || "User";
-    const teams = readList(teamsKey);
+    const teamResponse = await apiRequest("/teams");
+
+    const teams = teamResponse.map(function (team) {
+      return {
+        id: team._id,
+        name: team.name,
+        description: team.description,
+        ownerEmail: team.createdBy.email,
+        memberEmails: team.members.map(function (member) {
+        return member.email;
+      }),
+      createdAt: team.createdAt,
+      code: ""
+    };
+    });
+
     const invitations = readList(invitationsKey);
     const users = readList("users");
     const tasks = app.getTasks();
@@ -285,22 +330,20 @@
       openForm(root, "Create a team", "Set up a shared workspace and invite your classmates.", [
         { name: "name", label: "Team name", placeholder: "e.g. CS 401 · Group 4", type: "text" },
         { name: "description", label: "Description (optional)", placeholder: "What is this team working on?", type: "text", required: false }
-      ], "Create Team", function (values, error) {
+      ], "Create Team", async function (values, error) {
         const name = values.name.trim();
         if (!name) {
           error.textContent = "Enter a team name to continue.";
           return false;
         }
-        teams.push({
-          id: makeId(),
+        await apiRequest("/teams", {
+          method: "POST",
+          body: JSON.stringify({
           name: name,
-          description: values.description.trim(),
-          code: makeInviteCode(teams),
-          ownerEmail: email,
-          memberEmails: [email],
-          createdAt: new Date().toISOString()
-        });
-        writeList(teamsKey, teams);
+          description: values.description.trim()
+      })
+      });
+
         return true;
       });
     }
