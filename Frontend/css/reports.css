@@ -1,0 +1,7 @@
+body[data-page="reports"] .report-stats {
+  max-width: 1200px;
+}
+
+body[data-page="reports"] .page-panel {
+  max-width: 1200px;
+}
