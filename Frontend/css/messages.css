@@ -1,0 +1,30 @@
+body[data-page="messages"] .messages-panel {
+  min-height: 420px;
+}
+
+body[data-page="messages"] .message-list {
+  min-height: 280px;
+}
+
+.team-chat-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.team-chat-heading h2 {
+  font-size: 15px;
+}
+
+.team-chat-back {
+  font-size: 11px;
+}
+
+.team-message-author {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--purple);
+  font-size: 11px;
+}
