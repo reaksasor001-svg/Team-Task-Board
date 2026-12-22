@@ -4,6 +4,7 @@ body[data-page="calendar"] .calendar-panel {
   border-radius: 16px;
   box-shadow: none;
   padding: 22px 20px 18px;
+  background-color: #9321f1;
 }
 
 body[data-page="calendar"] .calendar-layout {
@@ -17,6 +18,9 @@ body[data-page="calendar"] .page-topbar {
   max-width: 1120px;
   align-items: center;
   margin-bottom: 18px;
+}
+.calendar-cell.selected {
+  border: 2px solid #ff0080 !important;
 }
 
 .calendar-legend {
@@ -61,7 +65,7 @@ body[data-page="calendar"] .page-topbar {
 .calendar-controls strong {
   text-align: left;
   font-size: 20px;
-  color: var(--text);
+  color: white;
 }
 
 .calendar-nav,
@@ -73,14 +77,17 @@ body[data-page="calendar"] .page-topbar {
   padding: 0;
   font-size: 14px;
   border-radius: 9px;
+  
 }
 
 .calendar-today {
   min-width: 58px;
   border: none;
-  background: #f4effc;
-  color: #4b2187;
-  font-size: 11px;
+  background: #fb70eb;
+  color: #f9f8fb;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: Arial,sans-serif;
 }
 
 .calendar-grid {
@@ -90,9 +97,12 @@ body[data-page="calendar"] .page-topbar {
 .calendar-day-name {
   padding: 10px 2px 8px;
   color: #504860;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 500;
   text-align: center;
+  border: 2px solid rgb(156, 69, 222);
+  border-radius: 8px;
+  background-color: rgb(255, 207, 75);
 }
 
 .calendar-cell {
@@ -102,8 +112,9 @@ body[data-page="calendar"] .page-topbar {
 }
 
 .calendar-date {
+  text-align: center;
   margin: 0 0 5px;
-  font-size: 12px;
+  font-size: 16px;
   line-height: 1;
   color: #555168;
   font-weight: 600;

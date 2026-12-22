@@ -50,7 +50,15 @@
     panel.appendChild(controls);
     const grid = el("div", "calendar-grid");
     ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(function (day) {
-      grid.appendChild(el("div", "calendar-day-name", day));
+      const dayElement = el("div", "calendar-day-name", day);
+
+      if (day === "Sun") {
+        dayElement.style.color = "#ef4444";
+      }else{
+        dayElement.style.color="blue"
+      }
+
+      grid.appendChild(dayElement);
     });
     const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
     const start = new Date(firstDay.getFullYear(), firstDay.getMonth(), 1 - firstDay.getDay());
@@ -64,8 +72,17 @@
         (key === todayKey ? " today" : "") +
         (key === selectedKey ? " selected" : ""));
       cell.type = "button";
+      const dateNumber = el("span", "calendar-date", String(date.getDate()));
+
+      if (date.getDay() === 0) {
+        dateNumber.style.color = "#ef4444";
+      }else{
+        dateNumber.style.color ="blue"
+      }
+
+      cell.appendChild(dateNumber);
+
       cell.setAttribute("aria-label", "Select " + date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }));
-      cell.appendChild(el("span", "calendar-date", String(date.getDate())));
       app.getTasks().filter(function (task) { return task.due === key; }).slice(0, 3).forEach(function (task) {
         const statusClass = task.status === "done" ? "complete" : app.helpers.isOverdue(task) ? "late" : "";
         cell.appendChild(el("span", "calendar-task " + statusClass, task.title));
