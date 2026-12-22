@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accept Team Invitation</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background: white;
+      padding: 35px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 4px 20px #0001;
+    }
+
+    input, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      margin-top: 12px;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+
+    input {
+      border: 1px solid #ddd;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+    }
+
+    #message {
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>You're Invited!</h2>
+    <p>Create an account or log in using the invited email address.</p>
+
+    <form id="registerForm">
+      <input id="name" placeholder="Your name" required>
+      <input id="email" type="email" placeholder="Invited email address" required>
+      <input id="password" type="password" placeholder="Create password" required minlength="6">
+      <button type="submit">Register & Join Team</button>
+    </form>
+
+    <p id="message"></p>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:5000/api";
+    const token = new URLSearchParams(window.location.search).get("token");
+
+    const form = document.getElementById("registerForm");
+    const message = document.getElementById("message");
+
+    if (!token) {
+      form.style.display = "none";
+      message.textContent = "Invalid invitation link.";
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const button = form.querySelector("button");
+      button.disabled = true;
+      message.textContent = "Creating your account...";
+
+      try {
+        const registerResponse = await fetch(`${API_URL}/users/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: document.getElementById("name").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            password: document.getElementById("password").value
+          })
+        });
+
+        const registerData = await registerResponse.json();
+
+        if (!registerResponse.ok) {
+          throw new Error(registerData.message || "Registration failed");
+        }
+
+        message.textContent = "Account created. Please log in to accept the invitation.";
+
+        // Send the user to login while preserving the invitation token.
+        window.location.href =
+          `Login.html?invitationToken=${encodeURIComponent(token)}`;
+
+      } catch (error) {
+        message.textContent = error.message;
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

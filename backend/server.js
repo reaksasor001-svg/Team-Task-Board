@@ -4,6 +4,7 @@ const userRoutes = require("./routes/userRoutes");
 const cors = require("cors");
 const profileRoutes = require("./routes/profileRoutes");
 const teamRoutes = require("./routes/teamRoutes");
+const invitationRoutes = require("./routes/invitationRoutes");
 require("dotenv").config();
 
 const connectDB = require("./config/db");
@@ -16,6 +17,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/teams", teamRoutes);
 app.use("/api/users", profileRoutes);
+app.use("/api/invitations", invitationRoutes);
 app.get("/", (req, res) => {
   res.json({
     message: "Team Task Dashboard API is running!",

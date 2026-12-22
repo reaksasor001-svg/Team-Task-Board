@@ -168,7 +168,46 @@ if (loginForm) {
         localStorage.removeItem("rememberEmail");
       }
 
-      window.location.href = "dashboard.html";
+      // Check whether the user arrived through an invitation
+const invitationToken = new URLSearchParams(
+  window.location.search
+).get("invitationToken");
+
+if (invitationToken) {
+  try {
+    const acceptResponse = await fetch(
+      "http://localhost:5000/api/invitations/accept",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + data.token
+        },
+        body: JSON.stringify({
+          token: invitationToken
+        })
+      }
+    );
+
+    const acceptData = await acceptResponse.json();
+
+    if (!acceptResponse.ok) {
+      loginMessage.classList.add("fail");
+      loginMessage.textContent =
+        acceptData.message || "Could not accept invitation.";
+      return;
+    }
+
+    alert("Successfully joined " + acceptData.teamName + "!");
+  } catch (error) {
+    loginMessage.classList.add("fail");
+    loginMessage.textContent =
+      "Could not connect to invitation service.";
+    return;
+  }
+}
+
+window.location.href = "dashboard.html";
 
     } catch (error) {
       loginMessage.classList.add("fail");

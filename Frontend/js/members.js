@@ -148,11 +148,11 @@
         description: team.description,
         ownerEmail: team.createdBy.email,
         memberEmails: team.members.map(function (member) {
-        return member.email;
-      }),
-      createdAt: team.createdAt,
-      code: ""
-    };
+          return member.email;
+        }),
+        createdAt: team.createdAt,
+        code: ""
+      };
     });
 
     const invitations = readList(invitationsKey);
@@ -339,10 +339,10 @@
         await apiRequest("/teams", {
           method: "POST",
           body: JSON.stringify({
-          name: name,
-          description: values.description.trim()
-      })
-      });
+            name: name,
+            description: values.description.trim()
+          })
+        });
 
         return true;
       });
@@ -379,60 +379,71 @@
       });
     });
 
+
     inviteButton.addEventListener("click", function () {
       const fields = [
-        { name: "inviteEmail", label: "Member email", placeholder: "classmate@example.com", type: "email" }
+        {
+          name: "inviteEmail",
+          label: "Member email",
+          placeholder: "classmate@example.com",
+          type: "email"
+        }
       ];
+
       if (inviteableTeams.length) {
         fields.push({
           name: "teamId",
           label: "Team",
-          options: inviteableTeams.map(function (team) { return { value: team.id, label: team.name }; })
+          options: inviteableTeams.map(function (team) {
+            return { value: team.id, label: team.name };
+          })
         });
       }
 
-      openForm(root, "Invite a member", "Enter the email of the person you want to invite.", fields, "Send Invitation", function (values, error) {
-        const inviteEmail = values.inviteEmail.trim().toLowerCase();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail)) {
-          error.textContent = "Enter a valid email address.";
-          return false;
+      openForm(
+        root,
+        "Invite a member",
+        "Enter the email of the person you want to invite.",
+        fields,
+        "Send Invitation",
+        async function (values, error) {
+          const inviteEmail = values.inviteEmail.trim().toLowerCase();
+
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail)) {
+            error.textContent = "Enter a valid email address.";
+            return false;
+          }
+
+          if (inviteEmail === email) {
+            error.textContent = "You are already a member of this team.";
+            return false;
+          }
+
+          if (!inviteableTeams.length) {
+            error.textContent = "Create or own a team before sending an invitation.";
+            return false;
+          }
+
+          const team = inviteableTeams.find(function (item) {
+            return item.id === values.teamId;
+          });
+
+          if (!team) {
+            error.textContent = "Choose a team before sending the invitation.";
+            return false;
+          }
+
+          await apiRequest("/invitations/" + team.id, {
+            method: "POST",
+            body: JSON.stringify({ email: inviteEmail })
+          });
+
+          alert("Invitation email sent to " + inviteEmail);
+          return true;
         }
-        if (inviteEmail === email) {
-          error.textContent = "You are already a member of this team.";
-          return false;
-        }
-        if (!inviteableTeams.length) {
-          error.textContent = "Create or own a team before sending an invitation.";
-          return false;
-        }
-        const team = teams.find(function (item) { return item.id === values.teamId; });
-        if (!team) {
-          error.textContent = "Choose a team before sending the invitation.";
-          return false;
-        }
-        if (team.memberEmails.indexOf(inviteEmail) !== -1) {
-          error.textContent = "This person is already a team member.";
-          return false;
-        }
-        const duplicate = invitations.some(function (invitation) {
-          return invitation.teamId === team.id && invitation.email === inviteEmail && invitation.status === "pending";
-        });
-        if (duplicate) {
-          error.textContent = "An invitation is already pending for this email.";
-          return false;
-        }
-        invitations.push({
-          id: makeId(),
-          teamId: team.id,
-          email: inviteEmail,
-          invitedBy: currentUser,
-          status: "pending",
-          createdAt: new Date().toISOString()
-        });
-        writeList(invitationsKey, invitations);
-        return true;
-      });
+      );
     });
+
 
     search.addEventListener("input", drawMembers);
     filter.addEventListener("change", drawMembers);
