@@ -106,7 +106,7 @@
         </article>
         <article class="stat">
           <div>
-            <span class="stat-label">In Progress</span>
+            <span class="stat-label">In Progress / Review</span>
             <strong class="stat-num" id="statProg">0</strong>
             <small id="statProgSub">0 due this week</small>
           </div>
@@ -137,7 +137,7 @@
           </div>
           <div class="legend">
             <span><i class="dot done"></i>Completed (<b id="lgDone">0</b>)</span>
-            <span><i class="dot prog"></i>In Progress (<b id="lgProg">0</b>)</span>
+            <span><i class="dot prog"></i>In Progress / Review (<b id="lgProg">0</b>)</span>
             <span><i class="dot over"></i>Overdue (<b id="lgOver">0</b>)</span>
           </div>
           <div class="chart" id="chart"></div>
@@ -226,7 +226,8 @@
             <select id="taskStatus">
               <option value="todo">To Do</option>
               <option value="progress">In Progress</option>
-              <option value="done">Completed</option>
+              <option value="review">Review</option>
+              <option value="done">Done</option>
             </select>
           </div>
         </div>
