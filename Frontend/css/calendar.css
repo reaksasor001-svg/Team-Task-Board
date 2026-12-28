@@ -4,7 +4,7 @@ body[data-page="calendar"] .calendar-panel {
   border-radius: 16px;
   box-shadow: none;
   padding: 22px 20px 18px;
-  background-color: #9321f1;
+  background-color: #fff;
 }
 
 body[data-page="calendar"] .calendar-layout {
@@ -21,6 +21,9 @@ body[data-page="calendar"] .page-topbar {
 }
 .calendar-cell.selected {
   border: 2px solid #ff0080 !important;
+}
+.calendar-cell.today{
+  border: 2px solid rgb(225, 60, 247);
 }
 
 .calendar-legend {
@@ -57,15 +60,17 @@ body[data-page="calendar"] .page-topbar {
 .legend-dot.overdue { background: #e52b42; }
 
 .calendar-controls {
-  max-width: none;
-  margin: 0 0 10px;
+  max-width: 390px;
+  justify-content: flex-start;
+  margin: 0 auto 14px;
   height: 44px;
 }
 
 .calendar-controls strong {
+  flex: 0 0 auto;
   text-align: left;
   font-size: 20px;
-  color: white;
+  color: var(--text);
 }
 
 .calendar-nav,
@@ -80,14 +85,29 @@ body[data-page="calendar"] .page-topbar {
   
 }
 
+.calendar-nav {
+  min-width: 44px;
+  border-color: #e2e5eb;
+  font-size: 20px;
+}
+
 .calendar-today {
-  min-width: 58px;
-  border: none;
-  background: #fb70eb;
-  color: #f9f8fb;
+  min-width: 84px;
+  border-color: #e2e5eb;
+  background: #fff;
+  color: var(--text);
   font-size: 16px;
-  font-weight: bold;
-  font-family: Arial,sans-serif;
+  font-weight: 600;
+}
+
+.calendar-week {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #edf0ff;
+  color: #5556ff;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .calendar-grid {
@@ -314,4 +334,11 @@ body[data-page="calendar"] .page-topbar {
   .calendar-sidebar {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 480px) {
+  .calendar-nav { min-width: 36px; }
+  .calendar-today { min-width: 64px; }
+  .calendar-week { padding: 8px 6px; font-size: 12px; }
+  .calendar-controls strong { font-size: 14px; }
 }

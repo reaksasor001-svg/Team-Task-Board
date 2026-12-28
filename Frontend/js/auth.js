@@ -60,7 +60,9 @@ if (registerForm) {
     if (nameOk && emailOk && passOk && confirmOk) {
       users.push({ name: nameValue, email: emailValue, password: password.value });
       localStorage.setItem("users", JSON.stringify(users));
-      window.location.href = "Login.html";
+      localStorage.setItem("currentUser", nameValue);
+      localStorage.setItem("currentEmail", emailValue);
+      window.location.href = "dashboard.html";
     }
   });
 }

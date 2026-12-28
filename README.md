@@ -2,8 +2,9 @@
 
 ## Running the demo
 
-Open `Frontend/index.html` in a browser, create an account, and sign in. The
-dashboard and each feature have their own page:
+Open `Frontend/index.html` in a browser to sign in or create an account. New
+accounts go directly to the dashboard. The dashboard and each feature have
+their own page:
 
 - `Frontend/dashboard.html`
 - `Frontend/MyTasks.html`

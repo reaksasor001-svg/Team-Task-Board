@@ -4,6 +4,14 @@
   let selectedDate = new Date();
   let calendarMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
 
+  function weekNumber(date) {
+    const thursday = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const day = thursday.getUTCDay() || 7;
+    thursday.setUTCDate(thursday.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(thursday.getUTCFullYear(), 0, 1));
+    return Math.ceil(((thursday - yearStart) / 86400000 + 1) / 7);
+  }
+
   function renderCalendarPage(root) {
     root.textContent = "";
     const header = app.helpers.pageHeader(
@@ -28,10 +36,6 @@
     const layout = el("div", "calendar-layout");
     const panel = app.helpers.pagePanel("", "calendar-panel");
     const controls = el("div", "calendar-controls");
-    const previous = el("button", "calendar-nav", "‹");
-    previous.type = "button";
-    previous.setAttribute("aria-label", "Previous month");
-    const monthLabel = el("strong", "", calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" }));
     const today = el("button", "calendar-today", "Today");
     today.type = "button";
     today.addEventListener("click", function () {
@@ -40,13 +44,20 @@
       calendarMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
       app.refreshPage();
     });
+    const previous = el("button", "calendar-nav", "‹");
+    previous.type = "button";
+    previous.setAttribute("aria-label", "Previous month");
     const next = el("button", "calendar-nav", "›");
     next.type = "button";
     next.setAttribute("aria-label", "Next month");
-    controls.appendChild(previous);
-    controls.appendChild(monthLabel);
+    const weekLabel = el("span", "calendar-week", "W" + weekNumber(selectedDate));
+    weekLabel.setAttribute("aria-label", "Week " + weekNumber(selectedDate));
+    const monthLabel = el("strong", "", calendarMonth.toLocaleDateString("en-US", { month: "short", year: "numeric" }));
     controls.appendChild(today);
+    controls.appendChild(previous);
     controls.appendChild(next);
+    controls.appendChild(weekLabel);
+    controls.appendChild(monthLabel);
     panel.appendChild(controls);
     const grid = el("div", "calendar-grid");
     ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(function (day) {
