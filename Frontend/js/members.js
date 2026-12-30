@@ -4,7 +4,26 @@
   const teamsKey = "teamTaskBoard.teams.v1";
   const invitationsKey = "teamTaskBoard.invitations.v1";
   let storageListenerAdded = false;
+  const API_URL = "http://localhost:5000/api";
 
+  async function apiRequest(endpoint, options = {}) {
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + localStorage.getItem("token"),
+        ...options.headers
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "API request failed");
+    }
+
+    return data;
+  }
   function readList(key) {
     const value = JSON.parse(localStorage.getItem(key) || "[]");
     if (!Array.isArray(value)) throw new TypeError("Expected a list in local storage: " + key);
@@ -86,14 +105,25 @@
     const submit = el("button", "primary full", submitLabel);
     submit.type = "submit";
     form.appendChild(submit);
-    form.addEventListener("submit", function (event) {
+    form.addEventListener("submit", async function (event) {
       event.preventDefault();
+
       const values = {};
-      fields.forEach(function (field) { values[field.name] = form.elements[field.name].value; });
+      fields.forEach(function (field) {
+        values[field.name] = form.elements[field.name].value;
+      });
+
       error.textContent = "";
-      if (onSubmit(values, error)) {
-        dialog.close();
-        app.refreshPage();
+
+      try {
+        const success = await onSubmit(values, error);
+
+        if (success) {
+          dialog.close();
+          app.refreshPage();
+        }
+      } catch (err) {
+        error.textContent = err.message || "Something went wrong.";
       }
     });
     dialog.appendChild(form);
@@ -102,15 +132,29 @@
     });
     root.appendChild(dialog);
     dialog.showModal();
-    return dialog;
   }
 
-  function renderMembersPage(root) {
+  async function renderMembersPage(root) {
     root.appendChild(app.helpers.pageHeader("Team Members", "Manage your team, invite classmates, and balance workloads."));
 
-    const email = (sessionStorage.getItem("currentEmail") || "").trim().toLowerCase();
+    const email = (localStorage.getItem("currentEmail") || "").trim().toLowerCase();
     const currentUser = app.currentUser() || "User";
-    const teams = readList(teamsKey);
+    const teamResponse = await apiRequest("/teams");
+
+    const teams = teamResponse.map(function (team) {
+      return {
+        id: team._id,
+        name: team.name,
+        description: team.description,
+        ownerEmail: team.createdBy.email,
+        memberEmails: team.members.map(function (member) {
+          return member.email;
+        }),
+        createdAt: team.createdAt,
+        code: ""
+      };
+    });
+
     const invitations = readList(invitationsKey);
     const users = readList("users");
     const tasks = app.getTasks();
@@ -149,19 +193,6 @@
 
     activeTeams.forEach(function (team) {
       const card = el("article", "team-workspace-card");
-      const tasksUrl = "myTasks.html?team=" + encodeURIComponent(team.id);
-      card.tabIndex = 0;
-      card.setAttribute("role", "link");
-      card.setAttribute("aria-label", "Open tasks for " + team.name);
-      card.addEventListener("click", function (event) {
-        if (event.target.closest("a, button")) return;
-        window.location.href = tasksUrl;
-      });
-      card.addEventListener("keydown", function (event) {
-        if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
-        event.preventDefault();
-        window.location.href = tasksUrl;
-      });
       const heading = el("div", "team-workspace-heading");
       const titleArea = el("div", "team-workspace-title");
       titleArea.appendChild(el("h2", "", team.name));
@@ -193,11 +224,8 @@
       codeArea.appendChild(copyButton);
       footer.appendChild(codeArea);
       const chatLink = el("a", "team-chat-link", "Group Chat");
-      chatLink.href = "messages.html?team=" + encodeURIComponent(team.id);
+      chatLink.href = "Messages.html?team=" + encodeURIComponent(team.id);
       footer.appendChild(chatLink);
-      const openTasks = el("a", "team-open-tasks", "Open Tasks");
-      openTasks.href = tasksUrl;
-      footer.appendChild(openTasks);
       card.appendChild(footer);
       teamList.appendChild(card);
     });
@@ -230,10 +258,7 @@
     });
 
     const members = Array.from(memberMap.values()).map(function (member) {
-      const assigned = tasks.filter(function (task) {
-        return task.assignee === member.name ||
-          (member.email && String(task.assigneeEmail || task.assigneeId || "").trim().toLowerCase() === member.email.toLowerCase());
-      });
+      const assigned = tasks.filter(function (task) { return task.assignee === member.name; });
       const completed = assigned.filter(function (task) { return task.status === "done"; }).length;
       const overdue = assigned.filter(function (task) {
         return task.status !== "done" && task.due && app.helpers.isOverdue(task);
@@ -305,22 +330,20 @@
       openForm(root, "Create a team", "Set up a shared workspace and invite your classmates.", [
         { name: "name", label: "Team name", placeholder: "e.g. CS 401 · Group 4", type: "text" },
         { name: "description", label: "Description (optional)", placeholder: "What is this team working on?", type: "text", required: false }
-      ], "Create Team", function (values, error) {
+      ], "Create Team", async function (values, error) {
         const name = values.name.trim();
         if (!name) {
           error.textContent = "Enter a team name to continue.";
           return false;
         }
-        teams.push({
-          id: makeId(),
-          name: name,
-          description: values.description.trim(),
-          code: makeInviteCode(teams),
-          ownerEmail: email,
-          memberEmails: [email],
-          createdAt: new Date().toISOString()
+        await apiRequest("/teams", {
+          method: "POST",
+          body: JSON.stringify({
+            name: name,
+            description: values.description.trim()
+          })
         });
-        writeList(teamsKey, teams);
+
         return true;
       });
     }
@@ -356,100 +379,71 @@
       });
     });
 
+
     inviteButton.addEventListener("click", function () {
       const fields = [
-        { name: "inviteEmail", label: "Member email", placeholder: "classmate@example.com", type: "email" }
+        {
+          name: "inviteEmail",
+          label: "Member email",
+          placeholder: "classmate@example.com",
+          type: "email"
+        }
       ];
+
       if (inviteableTeams.length) {
         fields.push({
           name: "teamId",
           label: "Team",
-          options: inviteableTeams.map(function (team) { return { value: team.id, label: team.name }; })
+          options: inviteableTeams.map(function (team) {
+            return { value: team.id, label: team.name };
+          })
         });
       }
 
-      const dialog = openForm(root, "Invite a member", "Enter the email of the person you want to invite.", fields, "Send Invitation", function (values, error) {
-        const inviteEmail = values.inviteEmail.trim().toLowerCase();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail)) {
-          error.textContent = "Enter a valid email address.";
-          return false;
-        }
-        if (inviteEmail === email) {
-          error.textContent = "You are already a member of this team.";
-          return false;
-        }
-        if (!inviteableTeams.length) {
-          error.textContent = "Create or own a team before sending an invitation.";
-          return false;
-        }
-        const team = teams.find(function (item) { return item.id === values.teamId; });
-        if (!team) {
-          error.textContent = "Choose a team before sending the invitation.";
-          return false;
-        }
-        if (team.memberEmails.indexOf(inviteEmail) !== -1) {
-          error.textContent = "This person is already a team member.";
-          return false;
-        }
-        const duplicate = invitations.some(function (invitation) {
-          return invitation.teamId === team.id && invitation.email === inviteEmail && invitation.status === "pending";
-        });
-        if (duplicate) {
-          error.textContent = "An invitation is already pending for this email.";
-          return false;
-        }
-        invitations.push({
-          id: makeId(),
-          teamId: team.id,
-          email: inviteEmail,
-          invitedBy: currentUser,
-          status: "pending",
-          createdAt: new Date().toISOString()
-        });
-        writeList(invitationsKey, invitations);
-        return true;
-      });
+      openForm(
+        root,
+        "Invite a member",
+        "Enter the email of the person you want to invite.",
+        fields,
+        "Send Invitation",
+        async function (values, error) {
+          const inviteEmail = values.inviteEmail.trim().toLowerCase();
 
-      const inviteEmailInput = dialog.querySelector("#inviteEmail");
-      const accountMatches = el("div", "member-email-matches");
-      accountMatches.setAttribute("role", "status");
-      accountMatches.setAttribute("aria-live", "polite");
-      accountMatches.hidden = true;
-      inviteEmailInput.setAttribute("autocomplete", "off");
-      inviteEmailInput.parentNode.appendChild(accountMatches);
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail)) {
+            error.textContent = "Enter a valid email address.";
+            return false;
+          }
 
-      inviteEmailInput.addEventListener("input", function () {
-        const query = inviteEmailInput.value.trim().toLowerCase();
-        accountMatches.textContent = "";
-        if (query.length < 2) {
-          accountMatches.hidden = true;
-          return;
-        }
+          if (inviteEmail === email) {
+            error.textContent = "You are already a member of this team.";
+            return false;
+          }
 
-        const matches = users.filter(function (user) {
-          return user && typeof user.email === "string" && user.email.toLowerCase().indexOf(query) !== -1;
-        }).slice(0, 5);
-        accountMatches.hidden = false;
-        if (!matches.length) {
-          accountMatches.appendChild(el("p", "member-email-match-empty", "No account matches yet. You can still invite this email."));
-          return;
-        }
+          if (!inviteableTeams.length) {
+            error.textContent = "Create or own a team before sending an invitation.";
+            return false;
+          }
 
-        matches.forEach(function (user) {
-          const match = el("button", "member-email-match");
-          match.type = "button";
-          match.setAttribute("aria-label", "Use " + user.email);
-          match.appendChild(el("strong", "", typeof user.name === "string" && user.name.trim() ? user.name : user.email));
-          match.appendChild(el("span", "", user.email));
-          match.addEventListener("click", function () {
-            inviteEmailInput.value = user.email;
-            inviteEmailInput.focus();
-            inviteEmailInput.dispatchEvent(new Event("input", { bubbles: true }));
+          const team = inviteableTeams.find(function (item) {
+            return item.id === values.teamId;
           });
-          accountMatches.appendChild(match);
-        });
-      });
+
+          if (!team) {
+            error.textContent = "Choose a team before sending the invitation.";
+            return false;
+          }
+
+          await apiRequest("/invitations/" + team.id, {
+            method: "POST",
+            body: JSON.stringify({ email: inviteEmail })
+          });
+
+          alert("Invitation email sent to " + inviteEmail);
+          return true;
+        }
+      );
     });
+
 
     search.addEventListener("input", drawMembers);
     filter.addEventListener("change", drawMembers);
@@ -522,7 +516,7 @@
           ? el("span", "member-health needs-attention", member.overdue + " overdue")
           : el("span", "member-health on-track", member.assigned.length ? "On Track" : "No tasks yet"));
         const viewTasks = el("a", "member-view-tasks", "View Tasks");
-        viewTasks.href = "myTasks.html?member=" + encodeURIComponent(member.name);
+        viewTasks.href = "MyTasks.html?member=" + encodeURIComponent(member.name);
         footer.appendChild(viewTasks);
         const ownedTeam = activeTeams.find(function (team) {
           return team.ownerEmail === email && team.memberEmails.indexOf(member.email) !== -1;
