@@ -3,7 +3,9 @@
   const el = app.helpers.el;
 
   function renderTasksPage(root) {
-    const selectedTeamId = new URLSearchParams(window.location.search).get("team");
+    const params = new URLSearchParams(window.location.search);
+    const selectedTeamId = params.get("team");
+    const selectedMember = params.get("member");
     const selectedTeam = selectedTeamId
       ? app.getTeams().find(function (team) { return team.id === selectedTeamId; })
       : null;
@@ -60,7 +62,6 @@
       option.value = member;
       memberFilter.appendChild(option);
     });
-    const selectedMember = new URLSearchParams(window.location.search).get("member");
     if (selectedMember && app.getMembers().indexOf(selectedMember) === -1) {
       const option = el("option", "", selectedMember);
       option.value = selectedMember;
@@ -89,11 +90,16 @@
       const query = search.value.trim().toLowerCase();
       const filtered = app.getTasks().filter(function (task) {
         const searchableText = [task.title, task.description, task.assignee].join(" ").toLowerCase();
+        const taskEmail = String(task.assigneeEmail || task.assigneeId || "").trim().toLowerCase();
+        const matchesSelectedMember = !memberFilter.value ||
+          task.assignee === memberFilter.value ||
+          taskEmail === memberFilter.value.trim().toLowerCase();
         return (!query || searchableText.indexOf(query) !== -1) &&
           (!projectScoped || task.teamId === selectedTeam.id) &&
+          (projectScoped || selectedMember || app.isAssignedToCurrentUser(task)) &&
           (!statusFilter.value || task.status === statusFilter.value) &&
           (priorityFilter.value === "all" || task.priority === priorityFilter.value) &&
-          (!memberFilter.value || task.assignee === memberFilter.value);
+          matchesSelectedMember;
       });
 
       statuses.forEach(function (item) {
@@ -144,8 +150,12 @@
             option.selected = task.status === statusOption.value;
             status.appendChild(option);
           });
+          status.disabled = !app.canUpdateTaskStatus(task);
           status.addEventListener("change", function () {
+            if (!app.canUpdateTaskStatus(task)) return;
             task.status = status.value;
+            task.updatedByEmail = app.currentEmail();
+            task.updatedAt = Date.now();
             app.addActivity(app.currentUser() + " updated " + task.title + " to " + status.options[status.selectedIndex].text);
             app.save();
             app.refreshPage();

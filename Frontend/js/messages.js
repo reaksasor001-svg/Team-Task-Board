@@ -51,7 +51,7 @@
   function renderTeamChat(root, teamId) {
     const teams = JSON.parse(localStorage.getItem("teamTaskBoard.teams.v1") || "[]");
     if (!Array.isArray(teams)) throw new TypeError("Expected a list of teams in local storage.");
-    const email = (localStorage.getItem("currentEmail") || "").trim().toLowerCase();
+    const email = (sessionStorage.getItem("currentEmail") || "").trim().toLowerCase();
     const team = teams.find(function (item) { return item.id === teamId; });
 
     root.appendChild(app.helpers.pageHeader("Group Chat", team ? team.name : "Team messages"));

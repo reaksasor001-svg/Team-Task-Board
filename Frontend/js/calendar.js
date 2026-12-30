@@ -66,7 +66,7 @@
       if (day === "Sun") {
         dayElement.style.color = "#ef4444";
       }else{
-        dayElement.style.color="blue"
+        dayElement.style.color="white"
       }
 
       grid.appendChild(dayElement);

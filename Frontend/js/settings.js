@@ -5,7 +5,7 @@
   function renderSettingsPage(root) {
     root.appendChild(app.helpers.pageHeader("Settings", "Manage your student profile, account security, and deadline reminder preferences."));
 
-    const currentEmail = (localStorage.getItem("currentEmail") || "").trim().toLowerCase();
+    const currentEmail = (sessionStorage.getItem("currentEmail") || "").trim().toLowerCase();
     const currentName = app.currentUser() || "User";
     let users = [];
     try {
@@ -103,8 +103,7 @@
         user.email = nextEmail;
         localStorage.setItem("users", JSON.stringify(users));
       }
-      localStorage.setItem("currentUser", nextName);
-      localStorage.setItem("currentEmail", nextEmail);
+      app.setCurrentUser(nextName, nextEmail);
       identity.querySelector("h2").textContent = nextName;
       profileMessage.textContent = "Profile saved.";
     });

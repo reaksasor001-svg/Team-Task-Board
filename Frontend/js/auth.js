@@ -16,6 +16,11 @@ function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+function setSessionUser(user) {
+  sessionStorage.setItem("currentUser", user.name);
+  sessionStorage.setItem("currentEmail", user.email);
+}
+
 // Show / hide password
 document.querySelectorAll(".toggle").forEach(function (button) {
   button.addEventListener("click", function () {
@@ -60,8 +65,7 @@ if (registerForm) {
     if (nameOk && emailOk && passOk && confirmOk) {
       users.push({ name: nameValue, email: emailValue, password: password.value });
       localStorage.setItem("users", JSON.stringify(users));
-      localStorage.setItem("currentUser", nameValue);
-      localStorage.setItem("currentEmail", emailValue);
+      setSessionUser({ name: nameValue, email: emailValue });
       window.location.href = "dashboard.html";
     }
   });
@@ -101,8 +105,7 @@ if (loginForm) {
       localStorage.removeItem("rememberEmail");
     }
 
-    localStorage.setItem("currentUser", user.name);
-    localStorage.setItem("currentEmail", user.email);
+    setSessionUser(user);
     window.location.href = "dashboard.html";
   });
 

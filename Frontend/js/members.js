@@ -108,7 +108,7 @@
   function renderMembersPage(root) {
     root.appendChild(app.helpers.pageHeader("Team Members", "Manage your team, invite classmates, and balance workloads."));
 
-    const email = (localStorage.getItem("currentEmail") || "").trim().toLowerCase();
+    const email = (sessionStorage.getItem("currentEmail") || "").trim().toLowerCase();
     const currentUser = app.currentUser() || "User";
     const teams = readList(teamsKey);
     const invitations = readList(invitationsKey);
@@ -230,7 +230,10 @@
     });
 
     const members = Array.from(memberMap.values()).map(function (member) {
-      const assigned = tasks.filter(function (task) { return task.assignee === member.name; });
+      const assigned = tasks.filter(function (task) {
+        return task.assignee === member.name ||
+          (member.email && String(task.assigneeEmail || task.assigneeId || "").trim().toLowerCase() === member.email.toLowerCase());
+      });
       const completed = assigned.filter(function (task) { return task.status === "done"; }).length;
       const overdue = assigned.filter(function (task) {
         return task.status !== "done" && task.due && app.helpers.isOverdue(task);
