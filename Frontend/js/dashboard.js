@@ -237,7 +237,7 @@ function renderTaskRows(today) {
     const li = el("li", "task-row");
     const info = el("div", "info");
     info.appendChild(el("strong", "", t.title));
-    info.appendChild(el("small", "", (t.assignee || "Unassigned") + " · Due " + fmtDate(parseDate(t.due)) + " at " + fmtTime(dueTime(t)) + (isOverdue(t, today) ? " · Overdue" : "")));
+    info.appendChild(el("small", "", getTeamName(t.teamId) + " · " + (t.assignee || "Unassigned") + " · Due " + fmtDate(parseDate(t.due)) + " at " + fmtTime(dueTime(t)) + (isOverdue(t, today) ? " · Overdue" : "")));
 
     const select = el("select");
     [["todo", "To Do"], ["progress", "In Progress"], ["review", "Review"], ["done", "Done"]].forEach(function (o) {
@@ -271,8 +271,26 @@ function renderTaskRows(today) {
 // ---------- Modal ----------
 const modal = $("modal");
 function openModal(dueDate) {
+  const dueDateValue = typeof dueDate === "string" || dueDate instanceof Date ? dueDate : null;
+  const projectSelect = $("taskTeam");
+  const projectError = $("taskTeamError");
+  const selectedTeamId = new URLSearchParams(window.location.search).get("team");
+  const memberTeams = getTeams();
+  projectSelect.textContent = "";
+  const placeholder = el("option", "", memberTeams.length ? "Choose a project" : "No projects available");
+  placeholder.value = "";
+  projectSelect.appendChild(placeholder);
+  memberTeams.forEach(function (team) {
+    const option = el("option", "", team.name);
+    option.value = team.id;
+    projectSelect.appendChild(option);
+  });
+  projectSelect.disabled = Boolean(selectedTeamId);
+  projectSelect.required = !selectedTeamId;
+  projectSelect.value = selectedTeamId || "";
+  projectError.textContent = "";
   modal.classList.remove("hidden");
-  $("taskDue").value = dueDate ? (typeof dueDate === "string" ? dueDate : toInput(dueDate)) : toInput(new Date());
+  $("taskDue").value = dueDateValue ? (typeof dueDateValue === "string" ? dueDateValue : toInput(dueDateValue)) : toInput(new Date());
   $("taskDueTime").value = "23:59";
   $("taskTitle").focus();
 }
@@ -287,14 +305,23 @@ $("taskForm").addEventListener("submit", function (event) {
   event.preventDefault();
   const title = $("taskTitle").value.trim();
   const due = $("taskDue").value;
+  const selectedTeamId = new URLSearchParams(window.location.search).get("team");
+  const teamId = $("taskTeam").value;
   $("taskTitleError").textContent = title ? "" : "Please enter a task title.";
   $("taskDueError").textContent = due ? "" : "Please choose a due date.";
-  if (!title || !due) return;
+  $("taskTeamError").textContent = teamId && (!selectedTeamId || teamId === selectedTeamId)
+    ? ""
+    : "Choose a project before adding this task.";
+  if (!title || !due || !teamId || (selectedTeamId && teamId !== selectedTeamId)) {
+    if (!teamId || (selectedTeamId && teamId !== selectedTeamId)) $("taskTeam").focus();
+    return;
+  }
 
   tasks.push({
     id: Date.now(),
     title: title,
     assignee: $("taskAssignee").value.trim() || currentUser,
+    teamId: teamId,
     due: due,
     dueTime: $("taskDueTime").value || "23:59",
     priority: $("taskPriority").value,
@@ -453,7 +480,7 @@ function pageHeader(title, description) {
   copy.appendChild(el("p", "", description));
   const actions = el("div", "top-actions");
   if (currentPage === "dashboard" || currentPage === "tasks") {
-    const addButton = el("button", "primary", "+ Add New Task");
+    const addButton = el("button", "primary", currentPage === "tasks" ? "+ Add Task" : "+ Add New Task");
     addButton.type = "button";
     addButton.addEventListener("click", openModal);
     actions.appendChild(addButton);
@@ -485,6 +512,24 @@ function getMembers() {
   return Array.from(names).sort(function (a, b) { return a.localeCompare(b); });
 }
 
+function getTeams() {
+  const teams = JSON.parse(localStorage.getItem("teamTaskBoard.teams.v1") || "[]");
+  if (!Array.isArray(teams)) throw new TypeError("Expected a list of teams in local storage.");
+  const email = (localStorage.getItem("currentEmail") || "").trim().toLowerCase();
+  return teams.filter(function (team) {
+    return team && typeof team.id === "string" && typeof team.name === "string" &&
+      Array.isArray(team.memberEmails) && team.memberEmails.indexOf(email) !== -1;
+  });
+}
+
+function getTeamName(teamId) {
+  if (!teamId) return "No project";
+  const teams = JSON.parse(localStorage.getItem("teamTaskBoard.teams.v1") || "[]");
+  if (!Array.isArray(teams)) throw new TypeError("Expected a list of teams in local storage.");
+  const team = teams.find(function (item) { return item && item.id === teamId; });
+  return team && team.name ? team.name : "No project";
+}
+
 window.TeamTaskBoard = {
   registerPage: function (page, renderer) {
     if (typeof renderer !== "function") throw new TypeError("Page renderer must be a function");
@@ -496,6 +541,8 @@ window.TeamTaskBoard = {
   },
   refreshPage: refreshVisiblePage,
   getTasks: function () { return tasks; },
+  getTeams: getTeams,
+  getTeamName: getTeamName,
   getActivity: function () { return activity; },
   getMembers: getMembers,
   currentUser: function () { return currentUser; },

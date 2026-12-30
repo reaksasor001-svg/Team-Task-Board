@@ -102,6 +102,7 @@
     });
     root.appendChild(dialog);
     dialog.showModal();
+    return dialog;
   }
 
   function renderMembersPage(root) {
@@ -148,6 +149,19 @@
 
     activeTeams.forEach(function (team) {
       const card = el("article", "team-workspace-card");
+      const tasksUrl = "myTasks.html?team=" + encodeURIComponent(team.id);
+      card.tabIndex = 0;
+      card.setAttribute("role", "link");
+      card.setAttribute("aria-label", "Open tasks for " + team.name);
+      card.addEventListener("click", function (event) {
+        if (event.target.closest("a, button")) return;
+        window.location.href = tasksUrl;
+      });
+      card.addEventListener("keydown", function (event) {
+        if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        window.location.href = tasksUrl;
+      });
       const heading = el("div", "team-workspace-heading");
       const titleArea = el("div", "team-workspace-title");
       titleArea.appendChild(el("h2", "", team.name));
@@ -179,8 +193,11 @@
       codeArea.appendChild(copyButton);
       footer.appendChild(codeArea);
       const chatLink = el("a", "team-chat-link", "Group Chat");
-      chatLink.href = "Messages.html?team=" + encodeURIComponent(team.id);
+      chatLink.href = "messages.html?team=" + encodeURIComponent(team.id);
       footer.appendChild(chatLink);
+      const openTasks = el("a", "team-open-tasks", "Open Tasks");
+      openTasks.href = tasksUrl;
+      footer.appendChild(openTasks);
       card.appendChild(footer);
       teamList.appendChild(card);
     });
@@ -348,7 +365,7 @@
         });
       }
 
-      openForm(root, "Invite a member", "Enter the email of the person you want to invite.", fields, "Send Invitation", function (values, error) {
+      const dialog = openForm(root, "Invite a member", "Enter the email of the person you want to invite.", fields, "Send Invitation", function (values, error) {
         const inviteEmail = values.inviteEmail.trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail)) {
           error.textContent = "Enter a valid email address.";
@@ -388,6 +405,46 @@
         });
         writeList(invitationsKey, invitations);
         return true;
+      });
+
+      const inviteEmailInput = dialog.querySelector("#inviteEmail");
+      const accountMatches = el("div", "member-email-matches");
+      accountMatches.setAttribute("role", "status");
+      accountMatches.setAttribute("aria-live", "polite");
+      accountMatches.hidden = true;
+      inviteEmailInput.setAttribute("autocomplete", "off");
+      inviteEmailInput.parentNode.appendChild(accountMatches);
+
+      inviteEmailInput.addEventListener("input", function () {
+        const query = inviteEmailInput.value.trim().toLowerCase();
+        accountMatches.textContent = "";
+        if (query.length < 2) {
+          accountMatches.hidden = true;
+          return;
+        }
+
+        const matches = users.filter(function (user) {
+          return user && typeof user.email === "string" && user.email.toLowerCase().indexOf(query) !== -1;
+        }).slice(0, 5);
+        accountMatches.hidden = false;
+        if (!matches.length) {
+          accountMatches.appendChild(el("p", "member-email-match-empty", "No account matches yet. You can still invite this email."));
+          return;
+        }
+
+        matches.forEach(function (user) {
+          const match = el("button", "member-email-match");
+          match.type = "button";
+          match.setAttribute("aria-label", "Use " + user.email);
+          match.appendChild(el("strong", "", typeof user.name === "string" && user.name.trim() ? user.name : user.email));
+          match.appendChild(el("span", "", user.email));
+          match.addEventListener("click", function () {
+            inviteEmailInput.value = user.email;
+            inviteEmailInput.focus();
+            inviteEmailInput.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+          accountMatches.appendChild(match);
+        });
       });
     });
 
@@ -462,7 +519,7 @@
           ? el("span", "member-health needs-attention", member.overdue + " overdue")
           : el("span", "member-health on-track", member.assigned.length ? "On Track" : "No tasks yet"));
         const viewTasks = el("a", "member-view-tasks", "View Tasks");
-        viewTasks.href = "MyTasks.html?member=" + encodeURIComponent(member.name);
+        viewTasks.href = "myTasks.html?member=" + encodeURIComponent(member.name);
         footer.appendChild(viewTasks);
         const ownedTeam = activeTeams.find(function (team) {
           return team.ownerEmail === email && team.memberEmails.indexOf(member.email) !== -1;

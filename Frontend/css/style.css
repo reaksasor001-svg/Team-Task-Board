@@ -11,6 +11,8 @@ body {
   justify-content: center;
   padding: 32px 16px;
   font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 19px;
+  font-weight: 600;
   background: #f9f6ff;
   color: #1f1a2e;
 }
@@ -32,8 +34,8 @@ body {
 }
 
 .logo .icon { width: 28px; height: 28px; }
-.brand h1 { font-size: 22px; }
-.brand p { margin-top: 6px; font-size: 13px; color: #6b6478; }
+.brand h1 { font-size: 25px; }
+.brand p { margin-top: 6px; font-size: 16px; color: #6b6478; }
 
 /* Card */
 .card {
@@ -44,14 +46,14 @@ body {
   box-shadow: 0 6px 20px rgba(82, 0, 179, 0.05);
 }
 
-.card h2 { font-size: 19px; }
-.intro { margin: 8px 0 20px; font-size: 14px; color: #6b6478; }
+.card h2 { font-size: 22px; }
+.intro { margin: 8px 0 20px; font-size: 17px; color: #6b6478; }
 
 /* Form */
 form > label {
   display: block;
   margin-bottom: 6px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -77,7 +79,7 @@ form > label {
   outline: none;
   background: transparent;
   font: inherit;
-  font-size: 14px;
+  font-size: 17px;
   color: #1f1a2e;
 }
 
@@ -106,7 +108,7 @@ form > label {
   display: block;
   min-height: 18px;
   margin: 3px 0 6px;
-  font-size: 12px;
+  font-size: 15px;
   color: #c62828;
 }
 
@@ -115,7 +117,7 @@ form > label {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .remember { display: flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -133,7 +135,7 @@ a:hover { text-decoration: underline; }
   background: #5200b3;
   color: #fff;
   font: inherit;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s;
@@ -144,7 +146,7 @@ a:hover { text-decoration: underline; }
 .message {
   margin-top: 10px;
   text-align: center;
-  font-size: 13px;
+  font-size: 16px;
   color: #2e7d32;
 }
 
@@ -155,7 +157,7 @@ a:hover { text-decoration: underline; }
   padding-top: 18px;
   border-top: 1px solid #e3d9f5;
   text-align: center;
-  font-size: 13px;
+  font-size: 16px;
   color: #6b6478;
 }
 

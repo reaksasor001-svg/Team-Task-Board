@@ -3,7 +3,36 @@
   const el = app.helpers.el;
 
   function renderTasksPage(root) {
-    root.appendChild(app.helpers.pageHeader("My Tasks", "See task ownership, deadlines, and progress at a glance."));
+    const selectedTeamId = new URLSearchParams(window.location.search).get("team");
+    const selectedTeam = selectedTeamId
+      ? app.getTeams().find(function (team) { return team.id === selectedTeamId; })
+      : null;
+    const projectScoped = Boolean(selectedTeamId);
+    root.appendChild(app.helpers.pageHeader(
+      selectedTeam ? selectedTeam.name : (projectScoped ? "Project not found" : "My Tasks"),
+      selectedTeam ? "Tasks for this project." : (projectScoped ? "This project is unavailable." : "See task ownership, deadlines, and progress at a glance.")
+    ));
+
+    if (projectScoped) {
+      const backLink = el("a", "task-back-link", "Back to Projects");
+      backLink.href = "teammembers.html";
+      root.appendChild(backLink);
+      if (!selectedTeam) return;
+
+      const projectTasks = app.getTasks().filter(function (task) { return task.teamId === selectedTeam.id; });
+      if (!projectTasks.length) {
+        const emptyProject = el("section", "task-project-empty");
+        emptyProject.appendChild(el("h2", "", "No tasks yet"));
+        emptyProject.appendChild(el("p", "", "Add the first task to " + selectedTeam.name + "."));
+        const addTask = el("button", "primary", "Add Task");
+        addTask.type = "button";
+        addTask.addEventListener("click", app.openTaskForm);
+        emptyProject.appendChild(addTask);
+        root.appendChild(emptyProject);
+        return;
+      }
+    }
+
     const filters = el("div", "task-filter-bar");
     const search = el("input");
     search.type = "search";
@@ -61,6 +90,7 @@
       const filtered = app.getTasks().filter(function (task) {
         const searchableText = [task.title, task.description, task.assignee].join(" ").toLowerCase();
         return (!query || searchableText.indexOf(query) !== -1) &&
+          (!projectScoped || task.teamId === selectedTeam.id) &&
           (!statusFilter.value || task.status === statusFilter.value) &&
           (priorityFilter.value === "all" || task.priority === priorityFilter.value) &&
           (!memberFilter.value || task.assignee === memberFilter.value);
@@ -86,6 +116,9 @@
         tasks.forEach(function (task) {
           const card = el("article", "task-card");
           card.appendChild(el("h4", "task-card-title", task.title));
+          if (!projectScoped) {
+            card.appendChild(el("p", "task-card-project", app.getTeamName(task.teamId)));
+          }
 
           const assignee = el("p", "task-card-assignee");
           assignee.appendChild(el("span", "task-card-label", "Assigned to"));

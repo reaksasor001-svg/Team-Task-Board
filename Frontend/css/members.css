@@ -22,7 +22,7 @@ body[data-page="members"] .page-topbar {
   border-radius: 9px;
   background: #f2e8ff;
   color: var(--purple);
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 700;
 }
 
@@ -43,13 +43,13 @@ body[data-page="members"] .page-topbar {
 
 .member-alert-copy strong {
   display: block;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .member-alert-copy p {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -59,7 +59,7 @@ body[data-page="members"] .page-topbar {
   border-radius: 999px;
   background: #f0e5ff;
   color: var(--purple);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -83,7 +83,7 @@ body[data-page="members"] .page-topbar {
   background: #fff;
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .member-toolbar input {
@@ -138,7 +138,7 @@ body[data-page="members"] .member-card:hover {
   border-radius: 12px;
   background: linear-gradient(145deg, #f3eaff, #e8dcfb);
   color: var(--purple);
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -149,7 +149,7 @@ body[data-page="members"] .member-card:hover {
 
 .member-identity h3 {
   overflow: hidden;
-  font-size: 13px;
+  font-size: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -157,7 +157,7 @@ body[data-page="members"] .member-card:hover {
 .member-identity p {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .member-role {
@@ -166,7 +166,7 @@ body[data-page="members"] .member-card:hover {
   border-radius: 999px;
   background: #efe7fb;
   color: var(--purple);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -193,14 +193,14 @@ body[data-page="members"] .member-card:hover {
 .member-card-stat strong {
   display: block;
   color: var(--text);
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .member-card-stat span {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .member-progress-heading {
@@ -209,7 +209,7 @@ body[data-page="members"] .member-card:hover {
   gap: 8px;
   margin-top: 13px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .member-progress-heading strong {
@@ -245,7 +245,7 @@ body[data-page="members"] .member-progress span {
 .member-health {
   padding: 4px 8px;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -261,7 +261,7 @@ body[data-page="members"] .member-progress span {
 
 .member-view-tasks {
   color: var(--purple);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -275,13 +275,13 @@ body[data-page="members"] .member-progress span {
 }
 
 .member-empty strong {
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .member-empty p {
   margin-top: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
 }
 
 @media (max-width: 480px) {
@@ -315,7 +315,7 @@ body[data-page="members"] .member-progress span {
   background: #fff;
   color: var(--text);
   font: inherit;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
@@ -365,6 +365,22 @@ body[data-page="members"] .member-progress span {
   background: #fff;
 }
 
+.team-workspace-card {
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.team-workspace-card:hover {
+  transform: translateY(-2px);
+  border-color: #c9b4e8;
+  box-shadow: 0 8px 20px rgba(49, 25, 82, 0.09);
+}
+
+.team-workspace-card:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+
 .team-workspace-heading {
   display: flex;
   align-items: center;
@@ -382,7 +398,7 @@ body[data-page="members"] .member-progress span {
 
 .team-workspace-title h2 {
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .team-active-badge,
@@ -392,7 +408,7 @@ body[data-page="members"] .member-progress span {
   border-radius: 999px;
   background: #e4f6e9;
   color: #217342;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -404,7 +420,7 @@ body[data-page="members"] .member-progress span {
 .team-description {
   margin-top: 7px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -429,12 +445,12 @@ body[data-page="members"] .member-progress span {
 
 .team-code-label {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .team-code {
   color: var(--purple);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
@@ -444,7 +460,7 @@ body[data-page="members"] .member-progress span {
   padding: 4px 8px;
   border-radius: 7px;
   color: var(--purple);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .team-chat-link {
@@ -452,12 +468,26 @@ body[data-page="members"] .member-progress span {
   border-radius: 8px;
   background: #f0e5ff;
   color: var(--purple);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .team-chat-link:hover {
   background: #e6d6fb;
+  text-decoration: none;
+}
+
+.team-open-tasks {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--purple);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.team-open-tasks:hover {
+  background: var(--purple-dark);
   text-decoration: none;
 }
 
@@ -468,13 +498,13 @@ body[data-page="members"] .member-progress span {
 
 .team-empty strong {
   display: block;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .team-empty p {
   margin-top: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .member-invitation-panels {
@@ -502,7 +532,7 @@ body[data-page="members"] .member-progress span {
 }
 
 .invitation-panel-heading h2 {
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .invitation-total,
@@ -511,7 +541,7 @@ body[data-page="members"] .member-progress span {
   border-radius: 999px;
   background: #f0e5ff;
   color: var(--purple);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -521,7 +551,7 @@ body[data-page="members"] .member-progress span {
   border: 1px dashed #e2d9ed;
   border-radius: 9px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .invitation-row,
@@ -550,13 +580,13 @@ body[data-page="members"] .member-progress span {
 }
 
 .invitation-details strong {
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .invitation-details small {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .invitation-state.pending,
@@ -568,7 +598,7 @@ body[data-page="members"] .member-progress span {
 .invitation-button {
   min-height: 27px;
   padding: 5px 8px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .invitation-button.revoke,
@@ -597,7 +627,7 @@ body[data-page="members"] .member-progress span {
 body[data-page="members"] .member-remove-button {
   min-height: 27px;
   padding: 5px 8px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .member-dialog {
@@ -629,13 +659,13 @@ body[data-page="members"] .member-remove-button {
 }
 
 .member-dialog-heading h2 {
-  font-size: 17px;
+  font-size: 20px;
 }
 
 .member-dialog-heading p {
   margin-top: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -647,7 +677,7 @@ body[data-page="members"] .member-remove-button {
   border-radius: 9px;
   background: #fff;
   color: var(--muted);
-  font-size: 18px;
+  font-size: 21px;
   line-height: 1;
   cursor: pointer;
 }
@@ -671,7 +701,7 @@ body[data-page="members"] .member-remove-button {
 }
 
 .member-field label {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -685,7 +715,7 @@ body[data-page="members"] .member-remove-button {
   background: #fff;
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: 15px;
   box-sizing: border-box;
 }
 
@@ -696,11 +726,61 @@ body[data-page="members"] .member-remove-button {
   border-color: var(--purple);
 }
 
+.member-email-matches {
+  display: grid;
+  gap: 5px;
+  max-height: 180px;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--lilac);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.member-email-matches[hidden] {
+  display: none;
+}
+
+.member-email-match {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.member-email-match:hover,
+.member-email-match:focus-visible {
+  outline: none;
+  background: #f7f1fc;
+}
+
+.member-email-match strong {
+  font-size: 14px;
+}
+
+.member-email-match span,
+.member-email-match-empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.member-email-match-empty {
+  margin: 3px;
+  line-height: 1.5;
+}
+
 .member-form-error {
   min-height: 14px;
   margin: 0;
   color: #b42318;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .member-dialog-form .primary.full {

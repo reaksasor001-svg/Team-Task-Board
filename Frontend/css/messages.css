@@ -15,16 +15,16 @@ body[data-page="messages"] .message-list {
 }
 
 .team-chat-heading h2 {
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .team-chat-back {
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .team-message-author {
   display: block;
   margin-bottom: 4px;
   color: var(--purple);
-  font-size: 11px;
+  font-size: 14px;
 }

@@ -59,7 +59,7 @@
     if (!team || !Array.isArray(team.memberEmails) || team.memberEmails.indexOf(email) === -1) {
       panel.appendChild(el("p", "muted", "This team chat is unavailable. Join the team before opening its chat."));
       const back = el("a", "member-view-tasks", "Back to Team Members");
-      back.href = "TeamMembers.html";
+      back.href = "teammembers.html";
       panel.appendChild(back);
       root.appendChild(panel);
       return;
@@ -69,7 +69,7 @@
     const heading = el("div", "team-chat-heading");
     heading.appendChild(el("h2", "", team.name));
     const teamLink = el("a", "team-chat-back", "Team Members");
-    teamLink.href = "TeamMembers.html";
+    teamLink.href = "teammembers.html";
     heading.appendChild(teamLink);
     panel.appendChild(heading);
 
