@@ -42,29 +42,16 @@ body.app-body {
   position: sticky;
   top: 0;
   align-self: flex-start;
-  width: 240px;
+  width: 280px;
   height: 100vh;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   padding: 20px 14px;
-<<<<<<< HEAD
   background: #f8f5fc;
   border-right: 1px solid #e3d9f5;
   box-shadow: 12px 0 38px rgba(31, 26, 46, 0.05);
 }
-
-.side-brand strong { color: #1f1a2e; }
-.side-brand span { color: #6b6478; }
-=======
-  background: var(--sidebar-bg);
-  border-right: 1px solid rgba(148, 163, 184, 0.16);
-  box-shadow: 12px 0 38px rgba(15, 23, 42, 0.12);
-}
-
-.side-brand strong { color: #FFFFFF; }
-.side-brand span { color: var(--sidebar-text); }
->>>>>>> 5a3447f ( update calenda)
 
 .side-brand {
   display: flex;
@@ -75,8 +62,8 @@ body.app-body {
 
 .logo.small { width: 38px; height: 38px; margin: 0; flex-shrink: 0; }
 .logo.small .icon { width: 22px; height: 22px; }
-.side-brand strong { display: block; font-size: 17px; }
-.side-brand span { font-size: 15px; color: #6b6478; }
+.side-brand strong { display: block; color: #1f1a2e; font-size: 20px; }
+.side-brand span { color: #6b6478; font-size: 15px; }
 
 .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 
@@ -88,18 +75,13 @@ body.app-body {
   border-radius: 9px;
   font-size: 13px;
   font-weight: 500;
-<<<<<<< HEAD
   color: #3d3650;
-=======
-  color: var(--sidebar-text);
->>>>>>> 5a3447f ( update calenda)
   transition: transform 180ms ease, background 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
-.nav-item .icon { display: block; width: 18px; height: 18px; }
+.nav-item .icon { display: block; width: 24px; height: 24px; }
 .nav-item:hover {
   transform: translateX(3px);
-<<<<<<< HEAD
   background: #efe6fc;
   color: #3d3650;
   text-decoration: none;
@@ -109,28 +91,13 @@ body.app-body {
   background: #5200b5;
   color: #fff;
   box-shadow: 0 8px 20px rgba(82, 0, 181, 0.18);
-=======
-  background: rgba(79, 70, 229, 0.16);
-  color: #FFFFFF;
-  text-decoration: none;
-  box-shadow: inset 3px 0 0 var(--primary);
-}
-.nav-item.active {
-  background: var(--sidebar-active);
-  color: #FFFFFF;
-  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.28);
->>>>>>> 5a3447f ( update calenda)
 }
 
 .nav-item.active:hover {
   transform: translateX(3px);
-<<<<<<< HEAD
   background: #5200b5;
   color: #fff;
   box-shadow: 0 12px 26px rgba(82, 0, 181, 0.24);
-=======
-  box-shadow: 0 12px 26px rgba(79, 70, 229, 0.34);
->>>>>>> 5a3447f ( update calenda)
 }
 
 .user-card {
@@ -138,11 +105,7 @@ body.app-body {
   align-items: center;
   gap: 10px;
   padding: 10px;
-<<<<<<< HEAD
   border: 1px solid #e3d9f5;
-=======
-  border: 1px solid rgba(148, 163, 184, 0.18);
->>>>>>> 5a3447f ( update calenda)
   border-radius: 12px;
   background: #fff;
 }
@@ -154,24 +117,14 @@ body.app-body {
   display: grid;
   place-items: center;
   border-radius: 50%;
-<<<<<<< HEAD
   background: var(--lilac);
   color: #fff;
-=======
-  background: var(--bg-soft);
-  color: var(--primary);
->>>>>>> 5a3447f ( update calenda)
   font-weight: 700;
 }
 
 .user-info { flex: 1; min-width: 0; }
-<<<<<<< HEAD
 .user-info strong { display: block; color: #1f1a2e; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-info span { font-size: 11px; color: #6b6478; }
-=======
-.user-info strong { display: block; color: #FFFFFF; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user-info span { font-size: 11px; color: var(--sidebar-text); }
->>>>>>> 5a3447f ( update calenda)
 
 .logout {
   display: flex;
@@ -179,19 +132,11 @@ body.app-body {
   border: none;
   border-radius: 8px;
   background: none;
-<<<<<<< HEAD
   color: #3d3650;
   cursor: pointer;
 }
 
 .logout:hover { background: #efe6fc; color: #5200b5; }
-=======
-  color: var(--sidebar-text);
-  cursor: pointer;
-}
-
-.logout:hover { background: rgba(255, 255, 255, 0.08); color: #FFFFFF; }
->>>>>>> 5a3447f ( update calenda)
 
 .logout,
 .user-card {
@@ -236,7 +181,7 @@ body.app-body {
 }
 
 .title { flex: 1; min-width: 0; }
-.title h1 { font-size: 27px; }
+.title h1 { font-size: 32px; }
 .page-title { display: flex; align-items: center; gap: 10px; }
 .page-title-icon { width: 24px; height: 24px; color: var(--purple); }
 .title p { margin-top: 6px; font-size: 16px; color: var(--muted); }
