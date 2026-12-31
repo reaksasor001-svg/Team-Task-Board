@@ -1,6 +1,6 @@
 
 // Backend API URL
-const API_URL = "http://localhost:5000/api/users";
+const API_URL = "http://3.25.99.27:5000/api/users";
 
 // Get forms
 const loginForm = document.getElementById("loginForm");
@@ -176,7 +176,7 @@ const invitationToken = new URLSearchParams(
 if (invitationToken) {
   try {
     const acceptResponse = await fetch(
-      "http://localhost:5000/api/invitations/accept",
+      "http://3.25.99.27:5000/api/invitations/accept",
       {
         method: "POST",
         headers: {
