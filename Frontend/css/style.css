@@ -4,17 +4,40 @@
   box-sizing: border-box;
 }
 
+:root {
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --sidebar-bg: #FFFFFF;
+  --sidebar-text: #CBD5E1;
+  --sidebar-secondary: #DBEAFE;
+  --sidebar-active: #2563EB;
+  --bg-main: #F3F6F8;
+  --bg-card: #FFFFFF;
+  --bg-soft: #E2E8F0;
+  --card-border: #E2E8F0;
+  --calendar-bg: #26334A;
+  --calendar-cell: #354158;
+  --calendar-border: #475569;
+  --text-primary: #1E293B;
+  --text-secondary: #64748B;
+  --border-color: #E2E8F0;
+  --success: var(--primary);
+  --progress: var(--blue-accent);
+  --warning: var(--blue-light);
+  --danger: var(--primary-hover);
+}
+
 body {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 32px 16px;
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 19px;
   font-weight: 600;
-  background: #f9f6ff;
-  color: #1f1a2e;
+  background: var(--bg-main);
+  color: var(--text-primary);
 }
 
 .container { width: 100%; max-width: 420px; }
@@ -29,25 +52,25 @@ body {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #5200b3;
+  background: var(--primary);
   color: #fff;
 }
 
 .logo .icon { width: 28px; height: 28px; }
 .brand h1 { font-size: 25px; }
-.brand p { margin-top: 6px; font-size: 16px; color: #6b6478; }
+.brand p { margin-top: 6px; font-size: 16px; color: var(--text-secondary); }
 
 /* Card */
 .card {
-  background: #fff;
-  border: 1px solid #e3d9f5;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 14px;
   padding: 30px;
-  box-shadow: 0 6px 20px rgba(82, 0, 179, 0.05);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 .card h2 { font-size: 22px; }
-.intro { margin: 8px 0 20px; font-size: 17px; color: #6b6478; }
+.intro { margin: 8px 0 20px; font-size: 17px; color: var(--text-secondary); }
 
 /* Form */
 form > label {
@@ -62,14 +85,14 @@ form > label {
   align-items: center;
   gap: 10px;
   padding: 0 12px;
-  border: 1px solid #ddd0f2;
+  border: 1px solid var(--border-color);
   border-radius: 10px;
-  background: #f5eefd;
-  color: #5d5570;
+  background: var(--bg-main);
+  color: var(--text-secondary);
 }
 
-.field:focus-within { border-color: #5200b3; }
-.field.invalid { border-color: #c62828; }
+.field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12); }
+.field.invalid { border-color: var(--danger); }
 
 .field input {
   flex: 1;
@@ -80,7 +103,7 @@ form > label {
   background: transparent;
   font: inherit;
   font-size: 17px;
-  color: #1f1a2e;
+  color: var(--text-primary);
 }
 
 .icon {
@@ -102,14 +125,14 @@ form > label {
   cursor: pointer;
 }
 
-.toggle.active { color: #5200b3; }
+.toggle.active { color: var(--primary); }
 
 .error {
   display: block;
   min-height: 18px;
   margin: 3px 0 6px;
   font-size: 15px;
-  color: #c62828;
+  color: var(--danger);
 }
 
 .row {
@@ -121,9 +144,9 @@ form > label {
 }
 
 .remember { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.remember input { accent-color: #5200b3; width: 15px; height: 15px; }
+.remember input { accent-color: var(--primary); width: 15px; height: 15px; }
 
-a { color: #5200b3; font-weight: 600; text-decoration: none; }
+a { color: var(--primary); font-weight: 600; text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 .btn {
@@ -132,33 +155,33 @@ a:hover { text-decoration: underline; }
   padding: 13px;
   border: none;
   border-radius: 10px;
-  background: #5200b3;
+  background: var(--primary);
   color: #fff;
   font: inherit;
   font-size: 17px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 
-.btn:hover { background: #3f008a; }
+.btn:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22); }
 
 .message {
   margin-top: 10px;
   text-align: center;
   font-size: 16px;
-  color: #2e7d32;
+  color: var(--success);
 }
 
-.message.fail { color: #c62828; }
+.message.fail { color: var(--danger); }
 
 .switch {
   margin-top: 22px;
   padding-top: 18px;
-  border-top: 1px solid #e3d9f5;
+  border-top: 1px solid var(--border-color);
   text-align: center;
   font-size: 16px;
-  color: #6b6478;
+  color: var(--text-secondary);
 }
 
 .switch a { margin-left: 6px; }

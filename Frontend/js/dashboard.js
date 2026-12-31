@@ -17,7 +17,7 @@ const $ = function (id) { return document.getElementById(id); };
 let currentPage = document.body.dataset.page || "dashboard";
 const isDashboardPage = currentPage === "dashboard";
 const pageRenderers = Object.create(null);
-const API_URL = "http://3.25.99.27:5000/api";
+const API_URL = "http://localhost:5000/api";
 
 async function apiRequest(endpoint, options = {}) {
   const response = await fetch(`${API_URL}${endpoint}`, {

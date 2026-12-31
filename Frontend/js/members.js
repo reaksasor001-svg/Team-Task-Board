@@ -4,10 +4,7 @@
   const teamsKey = "teamTaskBoard.teams.v1";
   const invitationsKey = "teamTaskBoard.invitations.v1";
   let storageListenerAdded = false;
-  let teamRefreshStarted = false;
-  let teamRefreshPromise = null;
-  let forceTeamRefreshQueued = false;
-  const API_URL = "http://3.25.99.27:5000/api";
+  const API_URL = "http://localhost:5000/api";
 
   async function apiRequest(endpoint, options = {}) {
     const response = await fetch(`${API_URL}${endpoint}`, {
