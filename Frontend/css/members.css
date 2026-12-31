@@ -367,6 +367,7 @@ body[data-page="members"] .member-progress span {
 
 .team-workspace-card {
   cursor: pointer;
+  cursor: pointer;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
@@ -478,12 +479,15 @@ body[data-page="members"] .member-progress span {
 }
 
 .team-open-tasks {
+  border: 0;
   padding: 7px 10px;
   border-radius: 8px;
   background: var(--purple);
   color: #fff;
+  font: inherit;
   font-size: 13px;
   font-weight: 700;
+  cursor: pointer;
 }
 
 .team-open-tasks:hover {
@@ -759,6 +763,11 @@ body[data-page="members"] .member-remove-button {
 .member-email-match:focus-visible {
   outline: none;
   background: #f7f1fc;
+}
+
+.member-email-match.is-selected {
+  background: #f0e5ff;
+  color: var(--purple);
 }
 
 .member-email-match strong {

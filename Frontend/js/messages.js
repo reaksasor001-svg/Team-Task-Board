@@ -49,14 +49,12 @@
   }
 
   function renderTeamChat(root, teamId) {
-    const teams = JSON.parse(localStorage.getItem("teamTaskBoard.teams.v1") || "[]");
-    if (!Array.isArray(teams)) throw new TypeError("Expected a list of teams in local storage.");
-    const email = (sessionStorage.getItem("currentEmail") || "").trim().toLowerCase();
-    const team = teams.find(function (item) { return item.id === teamId; });
+    const email = app.currentEmail().trim().toLowerCase();
+    const team = app.getTeams().find(function (item) { return String(item.id) === String(teamId); });
 
     root.appendChild(app.helpers.pageHeader("Group Chat", team ? team.name : "Team messages"));
     const panel = app.helpers.pagePanel("", "messages-panel");
-    if (!team || !Array.isArray(team.memberEmails) || team.memberEmails.indexOf(email) === -1) {
+    if (!team) {
       panel.appendChild(el("p", "muted", "This team chat is unavailable. Join the team before opening its chat."));
       const back = el("a", "member-view-tasks", "Back to Team Members");
       back.href = "teammembers.html";
@@ -80,7 +78,7 @@
       list.textContent = "";
       const allMessages = JSON.parse(localStorage.getItem(teamMessagesKey) || "[]");
       if (!Array.isArray(allMessages)) throw new TypeError("Expected a list of team messages in local storage.");
-      const messages = allMessages.filter(function (message) { return message.teamId === teamId; });
+      const messages = allMessages.filter(function (message) { return String(message.teamId) === String(teamId); });
       if (!messages.length) {
         list.appendChild(el("p", "muted", "No messages yet. Start the conversation with your team."));
         return;

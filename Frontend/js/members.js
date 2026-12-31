@@ -77,10 +77,71 @@
     fields.forEach(function (field) {
       const fieldGroup = el("div", "member-field");
       const label = el("label", "", field.label);
-      label.htmlFor = field.name;
+      label.htmlFor = field.userPicker ? field.name + "Search" : field.name;
       fieldGroup.appendChild(label);
       let control;
-      if (field.options) {
+      if (field.userPicker) {
+        control = el("input");
+        control.type = "hidden";
+        control.name = field.name;
+        control.id = field.name;
+        control.required = field.required !== false;
+
+        const search = el("input");
+        search.type = "search";
+        search.id = field.name + "Search";
+        search.placeholder = field.placeholder || "Search by name or email";
+        search.setAttribute("aria-label", field.searchLabel || field.label);
+        fieldGroup.appendChild(search);
+
+        const matches = el("div", "member-email-matches");
+        matches.setAttribute("role", "listbox");
+        fieldGroup.appendChild(matches);
+        fieldGroup.appendChild(control);
+
+        function drawUserOptions() {
+          matches.textContent = "";
+          const available = field.getOptions(form);
+          const query = search.value.trim().toLowerCase();
+          const visible = available.filter(function (user) {
+            return !query || (user.name + " " + user.email).toLowerCase().indexOf(query) !== -1;
+          });
+
+          if (!visible.length) {
+            matches.appendChild(el("p", "member-email-match-empty",
+              available.length ? "No users match your search." : "No users to invite."));
+            return;
+          }
+
+          visible.forEach(function (user) {
+            const option = el("button", "member-email-match" + (control.value === user.value ? " is-selected" : ""));
+            option.type = "button";
+            option.setAttribute("role", "option");
+            option.setAttribute("aria-selected", String(control.value === user.value));
+            option.appendChild(el("strong", "", user.name));
+            option.appendChild(el("span", "", user.email));
+            option.addEventListener("click", function () {
+              control.value = user.value;
+              search.value = user.name;
+              drawUserOptions();
+            });
+            matches.appendChild(option);
+          });
+        }
+
+        search.addEventListener("input", function () {
+          control.value = "";
+          drawUserOptions();
+        });
+        if (field.dependsOn) {
+          form.elements[field.dependsOn].addEventListener("change", function () {
+            control.value = "";
+            search.value = "";
+            drawUserOptions();
+          });
+        }
+        drawUserOptions();
+      } else if (field.options) {
         control = el("select");
         field.options.forEach(function (item) {
           const option = el("option", "", item.label);
@@ -92,10 +153,12 @@
         control.type = field.type || "text";
         control.placeholder = field.placeholder || "";
       }
-      control.name = field.name;
-      control.id = field.name;
-      control.required = field.required !== false;
-      fieldGroup.appendChild(control);
+      if (!field.userPicker) {
+        control.name = field.name;
+        control.id = field.name;
+        control.required = field.required !== false;
+        fieldGroup.appendChild(control);
+      }
       form.appendChild(fieldGroup);
     });
 
@@ -140,27 +203,52 @@
     const email = (localStorage.getItem("currentEmail") || "").trim().toLowerCase();
     const currentUser = app.currentUser() || "User";
     const teamResponse = await apiRequest("/teams");
+    const savedTeams = readList(teamsKey);
+    const teams = [];
 
-    const teams = teamResponse.map(function (team) {
-      return {
-        id: team._id,
+    teamResponse.forEach(function (team) {
+      const teamId = String(team._id);
+      const savedTeam = savedTeams.find(function (item) { return String(item.id) === teamId; });
+      const memberEmails = [];
+      (team.members || []).forEach(function (member) {
+        const memberEmail = String(member.email || "").trim().toLowerCase();
+        if (memberEmail && memberEmails.indexOf(memberEmail) === -1) memberEmails.push(memberEmail);
+      });
+      (savedTeam && savedTeam.memberEmails || []).forEach(function (memberEmail) {
+        const normalizedEmail = String(memberEmail).trim().toLowerCase();
+        if (normalizedEmail && memberEmails.indexOf(normalizedEmail) === -1) memberEmails.push(normalizedEmail);
+      });
+      teams.push({
+        id: teamId,
         name: team.name,
         description: team.description,
-        ownerEmail: team.createdBy.email,
-        memberEmails: team.members.map(function (member) {
-          return member.email;
-        }),
+        ownerEmail: String(team.createdBy.email || "").trim().toLowerCase(),
+        memberEmails: memberEmails,
         createdAt: team.createdAt,
-        code: ""
-      };
+        code: team.code || (savedTeam && savedTeam.code) || makeInviteCode(savedTeams.concat(teams))
+      });
     });
+    savedTeams.forEach(function (team) {
+      if (!teams.some(function (item) { return String(item.id) === String(team.id); })) {
+        teams.push(team);
+      }
+    });
+    writeList(teamsKey, teams);
 
     const invitations = readList(invitationsKey);
     const users = readList("users");
-    const tasks = app.getTasks();
-    const activeTeams = teams.filter(function (team) {
-      return Array.isArray(team.memberEmails) && team.memberEmails.indexOf(email) !== -1;
+    const registeredUsers = [];
+    users.forEach(function (user) {
+      const userEmail = String(user.email || "").trim().toLowerCase();
+      if (!userEmail || registeredUsers.some(function (item) { return item.email === userEmail; })) return;
+      registeredUsers.push({
+        name: String(user.name || userEmail),
+        email: userEmail
+      });
     });
+    const tasks = app.getTasks();
+    const visibleTeamIds = new Set(app.getTeams().map(function (team) { return String(team.id); }));
+    const activeTeams = teams.filter(function (team) { return visibleTeamIds.has(String(team.id)); });
     const inviteableTeams = activeTeams.filter(function (team) { return team.ownerEmail === email; });
 
     if (!storageListenerAdded) {
@@ -193,6 +281,19 @@
 
     activeTeams.forEach(function (team) {
       const card = el("article", "team-workspace-card");
+      const tasksUrl = "myTasks.html?team=" + encodeURIComponent(team.id);
+      card.tabIndex = 0;
+      card.setAttribute("role", "link");
+      card.setAttribute("aria-label", "Open tasks for " + team.name);
+      card.addEventListener("click", function (event) {
+        if (event.target.closest("button, a")) return;
+        window.location.href = tasksUrl;
+      });
+      card.addEventListener("keydown", function (event) {
+        if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        window.location.href = tasksUrl;
+      });
       const heading = el("div", "team-workspace-heading");
       const titleArea = el("div", "team-workspace-title");
       titleArea.appendChild(el("h2", "", team.name));
@@ -210,7 +311,8 @@
       const copyButton = el("button", "team-copy-button", "Copy");
       copyButton.type = "button";
       copyButton.setAttribute("aria-label", "Copy team invite code");
-      copyButton.addEventListener("click", function () {
+      copyButton.addEventListener("click", function (event) {
+        event.stopPropagation();
         function copyFallback() { window.prompt("Copy this team invite code", team.code); }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(team.code).then(function () {
@@ -225,7 +327,15 @@
       footer.appendChild(codeArea);
       const chatLink = el("a", "team-chat-link", "Group Chat");
       chatLink.href = "Messages.html?team=" + encodeURIComponent(team.id);
+      chatLink.addEventListener("click", function (event) { event.stopPropagation(); });
       footer.appendChild(chatLink);
+      const openTasks = el("button", "team-open-tasks", "Open Tasks");
+      openTasks.type = "button";
+      openTasks.addEventListener("click", function (event) {
+        event.stopPropagation();
+        window.location.href = tasksUrl;
+      });
+      footer.appendChild(openTasks);
       card.appendChild(footer);
       teamList.appendChild(card);
     });
@@ -383,42 +493,40 @@
     inviteButton.addEventListener("click", function () {
       const fields = [
         {
-          name: "inviteEmail",
-          label: "Member email",
-          placeholder: "classmate@example.com",
-          type: "email"
-        }
-      ];
-
-      if (inviteableTeams.length) {
-        fields.push({
           name: "teamId",
           label: "Team",
-          options: inviteableTeams.map(function (team) {
+          options: [{ value: "", label: "Choose a team" }].concat(inviteableTeams.map(function (team) {
             return { value: team.id, label: team.name };
-          })
-        });
-      }
+          }))
+        },
+        {
+          name: "inviteEmail",
+          label: "Registered user",
+          placeholder: "Search by name or email",
+          userPicker: true,
+          dependsOn: "teamId",
+          getOptions: function (form) {
+            const team = inviteableTeams.find(function (item) {
+              return item.id === form.elements.teamId.value;
+            });
+            if (!team) return [];
+            return registeredUsers.filter(function (user) {
+              return user.email !== email && team.memberEmails.indexOf(user.email) === -1;
+            }).map(function (user) {
+              return { value: user.email, name: user.name, email: user.email };
+            });
+          }
+        }
+      ];
 
       openForm(
         root,
         "Invite a member",
-        "Enter the email of the person you want to invite.",
+        "Choose a team, then search registered users by name or email.",
         fields,
         "Send Invitation",
-        async function (values, error) {
+        function (values, error) {
           const inviteEmail = values.inviteEmail.trim().toLowerCase();
-
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail)) {
-            error.textContent = "Enter a valid email address.";
-            return false;
-          }
-
-          if (inviteEmail === email) {
-            error.textContent = "You are already a member of this team.";
-            return false;
-          }
-
           if (!inviteableTeams.length) {
             error.textContent = "Create or own a team before sending an invitation.";
             return false;
@@ -433,12 +541,32 @@
             return false;
           }
 
-          await apiRequest("/invitations/" + team.id, {
-            method: "POST",
-            body: JSON.stringify({ email: inviteEmail })
-          });
+          const invitee = registeredUsers.find(function (user) { return user.email === inviteEmail; });
+          if (!invitee || inviteEmail === email) {
+            error.textContent = "Choose a registered user to invite.";
+            return false;
+          }
+          if (team.memberEmails.indexOf(inviteEmail) !== -1) {
+            error.textContent = "This user is already in the selected team.";
+            return false;
+          }
+          if (invitations.some(function (invitation) {
+            return invitation.teamId === team.id && invitation.email === inviteEmail && invitation.status === "pending";
+          })) {
+            error.textContent = "This user already has a pending invitation to this team.";
+            return false;
+          }
 
-          alert("Invitation email sent to " + inviteEmail);
+          invitations.push({
+            id: makeId(),
+            teamId: team.id,
+            teamName: team.name,
+            email: inviteEmail,
+            invitedBy: currentUser,
+            status: "pending",
+            createdAt: Date.now()
+          });
+          writeList(invitationsKey, invitations);
           return true;
         }
       );

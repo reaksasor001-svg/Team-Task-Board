@@ -29,6 +29,45 @@ function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+function rememberUser(user) {
+  const email = String(user.email || "").trim().toLowerCase();
+  if (!email) return;
+
+  let users = [];
+  try {
+    users = JSON.parse(localStorage.getItem("users") || "[]");
+    if (!Array.isArray(users)) users = [];
+  } catch (error) {
+    users = [];
+  }
+
+  const existing = users.find(function (item) {
+    return String(item.email || "").trim().toLowerCase() === email;
+  });
+  if (existing) {
+    existing.name = user.name || existing.name || email;
+    existing.email = email;
+    if (user.id || user._id) existing.id = user.id || user._id;
+  } else {
+    users.push({
+      id: user.id || user._id || "",
+      name: user.name || email,
+      email: email
+    });
+  }
+  localStorage.setItem("users", JSON.stringify(users));
+}
+
+function saveAuthentication(data) {
+  const user = data.user;
+  rememberUser(user);
+  localStorage.setItem("token", data.token);
+  localStorage.setItem("currentUser", user.name);
+  localStorage.setItem("currentEmail", user.email);
+  localStorage.setItem("userId", user.id || user._id || "");
+  localStorage.setItem("userRole", user.role || "");
+}
+
 // Remove errors while typing
 document.querySelectorAll(".field input").forEach(function (input) {
   input.addEventListener("input", function () {
@@ -95,8 +134,36 @@ if (registerForm) {
         return;
       }
 
-      alert("Registration successful! Please log in.");
-      window.location.href = "Login.html";
+      rememberUser({ name: nameValue, email: emailValue });
+      let loginResponse;
+      let loginData;
+      try {
+        loginResponse = await fetch(`${API_URL}/login`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            email: emailValue,
+            password: password.value
+          })
+        });
+        loginData = await loginResponse.json();
+      } catch (error) {
+        alert("Account created, but automatic sign-in failed. Please log in.");
+        window.location.href = "Login.html";
+        return;
+      }
+
+      if (!loginResponse.ok || !loginData.token || !loginData.user) {
+        alert("Account created, but automatic sign-in failed. Please log in." +
+          (loginData.message ? " " + loginData.message : ""));
+        window.location.href = "Login.html";
+        return;
+      }
+
+      saveAuthentication(loginData);
+      window.location.href = "dashboard.html";
 
     } catch (error) {
       alert("Cannot connect to the backend. Please check your server.");
@@ -156,11 +223,7 @@ if (loginForm) {
       }
 
       // Save authentication information
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("currentUser", data.user.name);
-      localStorage.setItem("currentEmail", data.user.email);
-      localStorage.setItem("userId", data.user.id);
-      localStorage.setItem("userRole", data.user.role);
+      saveAuthentication(data);
 
       if (remember.checked) {
         localStorage.setItem("rememberEmail", emailValue);

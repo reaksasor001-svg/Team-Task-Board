@@ -7,6 +7,7 @@ if (!currentUser) {
 
 const userKey = localStorage.getItem("currentEmail") || currentUser || "guest";
 const TASKS_KEY = "tasks_" + userKey;
+const SHARED_TASKS_KEY = "teamTaskBoard.tasks.v1";
 const ACTIVITY_KEY = "activity_" + userKey;
 const REMINDERS_KEY = "reminders_" + userKey;
 const REMINDER_SETTING_KEY = "deadlineReminders_" + userKey;
@@ -37,6 +38,7 @@ async function apiRequest(endpoint, options = {}) {
   return data;
 }
 let availableTeams = [];
+let taskFormTeamId = "";
 
 async function loadAvailableTeams() {
   try {
@@ -45,22 +47,173 @@ async function loadAvailableTeams() {
     const select = $("taskTeam");
 
     if (select) {
+      const selectedTeamId = taskFormTeamId || select.value;
       select.innerHTML = '<option value="">Choose a team</option>';
 
-      availableTeams.forEach(function (team) {
+      getVisibleTeams().forEach(function (team) {
         const option = document.createElement("option");
-        option.value = team._id;
+        option.value = team.id;
         option.textContent = team.name;
         select.appendChild(option);
       });
+      select.value = selectedTeamId;
+      populateTaskAssignees(true);
     }
 
     console.log("TEAMS FROM MONGODB:", availableTeams);
+    if (currentPage === "tasks") {
+      renderPage(currentPage);
+      renderTaskRows(startOfDay(new Date()));
+    }
   } catch (error) {
     console.error("Could not load teams:", error);
   }
 }
-let tasks = load(TASKS_KEY);
+
+function normalizeEmail(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function getStoredList(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function getTaskTeams() {
+  const savedTeams = getStoredList("teamTaskBoard.teams.v1");
+  const teams = availableTeams.map(function (team) {
+    const id = String(team._id || team.id);
+    const savedTeam = savedTeams.find(function (item) { return String(item.id) === id; });
+    const memberEmails = [];
+    (team.members || []).forEach(function (member) {
+      const email = normalizeEmail(member.email);
+      if (email && memberEmails.indexOf(email) === -1) memberEmails.push(email);
+    });
+    (savedTeam && savedTeam.memberEmails || []).forEach(function (email) {
+      const normalized = normalizeEmail(email);
+      if (normalized && memberEmails.indexOf(normalized) === -1) memberEmails.push(normalized);
+    });
+
+    return {
+      id: id,
+      name: team.name || (savedTeam && savedTeam.name) || "Team",
+      owner: team.createdBy || null,
+      ownerEmail: normalizeEmail(team.createdBy && team.createdBy.email || (savedTeam && savedTeam.ownerEmail)),
+      members: team.members || [],
+      memberEmails: memberEmails
+    };
+  });
+
+  savedTeams.forEach(function (team) {
+    const id = String(team.id || "");
+    if (!id || teams.some(function (item) { return item.id === id; })) return;
+    const memberEmails = (team.memberEmails || []).map(normalizeEmail).filter(Boolean);
+    const email = normalizeEmail(localStorage.getItem("currentEmail"));
+    if (normalizeEmail(team.ownerEmail) !== email && memberEmails.indexOf(email) === -1) return;
+    teams.push({
+      id: id,
+      name: team.name || "Team",
+      owner: null,
+      ownerEmail: normalizeEmail(team.ownerEmail),
+      members: [],
+      memberEmails: memberEmails
+    });
+  });
+  return teams;
+}
+
+function getVisibleTeams() {
+  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  if (!email) return [];
+  return getTaskTeams().filter(function (team) {
+    return team.ownerEmail === email || team.memberEmails.indexOf(email) !== -1;
+  });
+}
+
+function populateTaskAssignees(preserveSelection) {
+  const projectSelect = $("taskTeam");
+  const assigneeSelect = $("taskAssignee");
+  if (!projectSelect || !assigneeSelect) return;
+
+  const previousEmail = preserveSelection ? normalizeEmail(assigneeSelect.value) : "";
+  assigneeSelect.textContent = "";
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Choose a member";
+  assigneeSelect.appendChild(placeholder);
+
+  const projectId = String(projectSelect.value || "");
+  const team = getVisibleTeams().find(function (item) { return item.id === projectId; });
+  if (!team) return;
+
+  const users = getStoredList("users");
+  const invitations = getStoredList("teamTaskBoard.invitations.v1");
+  const usersByEmail = Object.create(null);
+  users.forEach(function (user) {
+    const email = normalizeEmail(user.email);
+    if (email) usersByEmail[email] = user;
+  });
+  const candidates = [];
+  const candidateByEmail = Object.create(null);
+
+  function addMember(member, fallbackEmail, pending) {
+    const email = normalizeEmail(member && member.email || fallbackEmail);
+    if (!email) return;
+    const savedUser = usersByEmail[email] || {};
+    const existing = candidateByEmail[email];
+    if (existing) {
+      if (existing.pending && !pending) {
+        existing.id = String(member && (member._id || member.id) || savedUser.id || existing.id);
+        existing.name = String(member && member.name || savedUser.name || existing.name);
+        existing.pending = false;
+      }
+      return;
+    }
+
+    const candidate = {
+      id: String(member && (member._id || member.id) || savedUser.id || ""),
+      name: String(member && member.name || savedUser.name || email),
+      email: email,
+      pending: Boolean(pending)
+    };
+    candidateByEmail[email] = candidate;
+    candidates.push(candidate);
+  }
+
+  addMember(team.owner, team.ownerEmail);
+  team.members.forEach(function (member) { addMember(member); });
+  team.memberEmails.forEach(function (email) { addMember(usersByEmail[email], email); });
+
+  invitations.forEach(function (invitation) {
+    if (String(invitation.teamId) !== team.id || invitation.status !== "pending") return;
+    const email = normalizeEmail(invitation.email);
+    const user = usersByEmail[email] || {};
+    if (!email) return;
+    addMember(user, email, true);
+  });
+
+  candidates.forEach(function (member) {
+    const option = document.createElement("option");
+    option.value = member.email;
+    option.textContent = member.name + " (" + member.email + ")" + (member.pending ? " - pending" : "");
+    option.disabled = member.pending;
+    option.dataset.name = member.name;
+    option.dataset.email = member.email;
+    if (member.id) option.dataset.userId = member.id;
+    assigneeSelect.appendChild(option);
+  });
+  if (previousEmail && candidates.some(function (member) {
+    return member.email === previousEmail && !member.pending;
+  })) {
+    assigneeSelect.value = previousEmail;
+  }
+}
+
+let tasks = mergeTaskLists(load(SHARED_TASKS_KEY), load(TASKS_KEY));
 let activity = load(ACTIVITY_KEY);
 let reminded = load(REMINDERS_KEY);
 let remindersEnabled = localStorage.getItem(REMINDER_SETTING_KEY) !== "false";
@@ -68,10 +221,57 @@ let remindersEnabled = localStorage.getItem(REMINDER_SETTING_KEY) !== "false";
 function load(key) {
   try { return JSON.parse(localStorage.getItem(key)) || []; } catch (e) { return []; }
 }
+function mergeTaskLists(primary, secondary) {
+  const merged = [];
+  const byId = Object.create(null);
+
+  [primary, secondary].forEach(function (list) {
+    if (!Array.isArray(list)) return;
+    list.forEach(function (task) {
+      if (!task || typeof task !== "object") return;
+      if (task.id === undefined || task.id === null || task.id === "") {
+        merged.push(task);
+        return;
+      }
+
+      const key = String(task.id);
+      if (byId[key] === undefined) {
+        byId[key] = task;
+        merged.push(task);
+        return;
+      }
+
+      Object.keys(task).forEach(function (property) {
+        if (byId[key][property] === undefined || byId[key][property] === "") {
+          byId[key][property] = task[property];
+        }
+      });
+    });
+  });
+  return merged;
+}
 function save() {
   localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+  localStorage.setItem(SHARED_TASKS_KEY, JSON.stringify(tasks));
   localStorage.setItem(ACTIVITY_KEY, JSON.stringify(activity.slice(0, 20)));
   localStorage.setItem(REMINDERS_KEY, JSON.stringify(reminded.slice(-200)));
+}
+save();
+
+function getVisibleTasks() {
+  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  if (!email) return [];
+
+  const teamsById = Object.create(null);
+  getVisibleTeams().forEach(function (team) {
+    teamsById[team.id] = team;
+  });
+  return tasks.filter(function (task) {
+    const team = teamsById[String(task.teamId || "")];
+    if (!team) return false;
+    if (team.ownerEmail === email) return true;
+    return isAssignedToCurrentUser(task);
+  });
 }
 
 // ---------- Date helpers ----------
@@ -129,23 +329,41 @@ function el(tag, className, text) {
 }
 function emptyItem(text) { return el("li", "empty", text); }
 
-function addActivity(text) {
-  activity.unshift({ text: text, time: Date.now() });
+function addActivity(text, teamId) {
+  activity.unshift({
+    text: text,
+    time: Date.now(),
+    teamId: teamId ? String(teamId) : "",
+    actorEmail: normalizeEmail(localStorage.getItem("currentEmail"))
+  });
   activity = activity.slice(0, 20);
+}
+
+function getVisibleActivity() {
+  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const visibleTeamIds = Object.create(null);
+  getVisibleTeams().forEach(function (team) { visibleTeamIds[team.id] = true; });
+  return activity.filter(function (item) {
+    if (!item || typeof item !== "object") return false;
+    const teamId = String(item.teamId || "");
+    return teamId ? Boolean(visibleTeamIds[teamId]) :
+      Boolean(email && normalizeEmail(item.actorEmail) === email);
+  });
 }
 
 // ---------- Render ----------
 function render() {
   if (!isDashboardPage) return;
   const today = startOfDay(new Date());
-  const total = tasks.length;
-  const done = tasks.filter(function (t) { return t.status === "done"; }).length;
-  const overdue = tasks.filter(function (t) { return isOverdue(t, today); });
-  const inProg = tasks.filter(function (t) { return (t.status === "progress" || t.status === "review") && !isOverdue(t, today); });
+  const visibleTasks = getVisibleTasks();
+  const total = visibleTasks.length;
+  const done = visibleTasks.filter(function (t) { return t.status === "done"; }).length;
+  const overdue = visibleTasks.filter(function (t) { return isOverdue(t, today); });
+  const inProg = visibleTasks.filter(function (t) { return (t.status === "progress" || t.status === "review") && !isOverdue(t, today); });
   const weekEnd = new Date(weekStart(today).getTime() + 7 * DAY);
   const dueThisWeek = inProg.filter(function (t) { return parseDate(t.due) < weekEnd; }).length;
   const pct = total ? Math.round(done / total * 100) : 0;
-  const members = new Set(tasks.map(function (t) { return t.assignee; }).filter(Boolean)).size;
+  const members = new Set(visibleTasks.map(function (t) { return t.assignee; }).filter(Boolean)).size;
 
   $("todayText").textContent = fmtDate(today) + " · Week " + weekNumber(today);
 
@@ -184,7 +402,7 @@ function renderChart(today) {
   for (let i = 4; i >= 0; i--) {
     const start = new Date(thisWeek.getTime() - i * 7 * DAY);
     const end = new Date(start.getTime() + 7 * DAY);
-    const inWeek = tasks.filter(function (t) { const d = parseDate(t.due); return d >= start && d < end; });
+    const inWeek = getVisibleTasks().filter(function (t) { const d = parseDate(t.due); return d >= start && d < end; });
     weeks.push({
       label: "Wk " + weekNumber(start),
       total: inWeek.length,
@@ -213,7 +431,7 @@ function renderChart(today) {
 function renderDeadlines(today) {
   const list = $("deadlineList");
   list.textContent = "";
-  const upcoming = tasks
+  const upcoming = getVisibleTasks()
     .filter(function (t) { return t.status !== "done" && parseDate(t.due) >= today; })
     .sort(function (a, b) { return a.due.localeCompare(b.due); })
     .slice(0, 4);
@@ -249,7 +467,7 @@ function renderOverdue(overdue, today) {
       const btn = el("button", "remind", "Send Reminder");
       btn.type = "button";
       btn.addEventListener("click", function () {
-        addActivity("Reminder sent to " + (t.assignee || "the team") + " for " + t.title);
+        addActivity("Reminder sent to " + (t.assignee || "the team") + " for " + t.title, t.teamId);
         save();
         toast("Reminder sent for “" + t.title + "”");
         renderActivity();
@@ -263,8 +481,9 @@ function renderOverdue(overdue, today) {
 function renderActivity() {
   const list = $("activityList");
   list.textContent = "";
-  if (!activity.length) { list.appendChild(emptyItem("No activity yet. Add your first task!")); return; }
-  activity.slice(0, 5).forEach(function (a) {
+  const visibleActivity = getVisibleActivity();
+  if (!visibleActivity.length) { list.appendChild(emptyItem("No activity yet. Add your first task!")); return; }
+  visibleActivity.slice(0, 5).forEach(function (a) {
     const li = el("li", "act-item");
     li.appendChild(el("b", "", a.text));
     li.appendChild(el("small", "", timeAgo(a.time)));
@@ -275,8 +494,9 @@ function renderActivity() {
 function renderTaskRows(today) {
   const list = $("taskRows");
   list.textContent = "";
-  if (!tasks.length) { list.appendChild(emptyItem("No tasks yet.")); return; }
-  tasks.slice().reverse().forEach(function (t) {
+  const visibleTasks = getVisibleTasks();
+  if (!visibleTasks.length) { list.appendChild(emptyItem("No tasks yet.")); return; }
+  visibleTasks.slice().reverse().forEach(function (t) {
     const li = el("li", "task-row");
     const info = el("div", "info");
     info.appendChild(el("strong", "", t.title));
@@ -291,8 +511,8 @@ function renderTaskRows(today) {
     });
     select.addEventListener("change", function () {
       t.status = select.value;
-      if (t.status === "done") addActivity(currentUser + " completed " + t.title);
-      else addActivity(currentUser + " moved " + t.title + " to " + select.options[select.selectedIndex].text);
+      if (t.status === "done") addActivity(currentUser + " completed " + t.title, t.teamId);
+      else addActivity(currentUser + " moved " + t.title + " to " + select.options[select.selectedIndex].text, t.teamId);
       save(); refreshVisiblePage();
     });
 
@@ -300,7 +520,7 @@ function renderTaskRows(today) {
     del.type = "button";
     del.addEventListener("click", function () {
       tasks = tasks.filter(function (x) { return x.id !== t.id; });
-      addActivity(currentUser + " deleted " + t.title);
+      addActivity(currentUser + " deleted " + t.title, t.teamId);
       save(); refreshVisiblePage();
     });
 
@@ -340,9 +560,25 @@ function openModal(dueDate) {
   $("taskDueTime").value = "23:59";
   $("taskTitle").focus();
 }
+function openTaskForm(teamId) {
+  taskFormTeamId = teamId ? String(teamId) : "";
+  openModal();
+  const teamSelect = $("taskTeam");
+  const assigneeSelect = $("taskAssignee");
+  if (teamSelect) {
+    teamSelect.disabled = Boolean(taskFormTeamId);
+    teamSelect.value = taskFormTeamId;
+  }
+  if (assigneeSelect) assigneeSelect.value = "";
+  populateTaskAssignees(false);
+  loadAvailableTeams();
+}
 function closeModal() { modal.classList.add("hidden"); }
 
-if ($("manageBtn")) $("manageBtn").addEventListener("click", openModal);
+if ($("taskTeam")) $("taskTeam").addEventListener("change", function () {
+  populateTaskAssignees(false);
+});
+if ($("manageBtn")) $("manageBtn").addEventListener("click", function () { openTaskForm(); });
 if ($("closeModal")) $("closeModal").addEventListener("click", closeModal);
 modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
@@ -351,20 +587,32 @@ $("taskForm").addEventListener("submit", function (event) {
   event.preventDefault();
   const title = $("taskTitle").value.trim();
   const due = $("taskDue").value;
+  const teamId = $("taskTeam").value;
+  const team = getVisibleTeams().find(function (item) { return item.id === String(teamId); });
+  const assigneeSelect = $("taskAssignee");
+  const selectedAssignee = assigneeSelect.options[assigneeSelect.selectedIndex];
+  const assigneeEmail = normalizeEmail(assigneeSelect.value);
+  const assigneeName = selectedAssignee && selectedAssignee.dataset.name || "";
+  const assigneeId = selectedAssignee && selectedAssignee.dataset.userId || "";
   $("taskTitleError").textContent = title ? "" : "Please enter a task title.";
+  $("taskTeamError").textContent = team ? "" : "Choose a project you belong to.";
+  $("taskAssigneeError").textContent = assigneeEmail ? "" : "Please choose a team member.";
   $("taskDueError").textContent = due ? "" : "Please choose a due date.";
-  if (!title || !due) return;
+  if (!title || !team || !assigneeEmail || !due) return;
 
   tasks.push({
     id: Date.now(),
     title: title,
-    assignee: $("taskAssignee").value.trim() || currentUser,
+    teamId: teamId,
+    assignee: assigneeName,
+    assigneeId: assigneeId,
+    assigneeEmail: assigneeEmail,
     due: due,
     dueTime: $("taskDueTime").value || "23:59",
     priority: $("taskPriority").value,
     status: $("taskStatus").value
   });
-  addActivity(currentUser + " added " + title);
+  addActivity(currentUser + " added " + title, teamId);
   save();
   $("taskForm").reset();
   $("taskPriority").value = "Medium";
@@ -451,7 +699,7 @@ function requestDesktopAlerts(button) {
 function checkDeadlineReminders() {
   if (!remindersEnabled) return;
   const now = Date.now();
-  tasks.forEach(function (task) {
+  getVisibleTasks().forEach(function (task) {
     if (task.status === "done" || !task.due) return;
     const deadline = deadlineDate(task).getTime();
     const remaining = deadline - now;
@@ -461,7 +709,7 @@ function checkDeadlineReminders() {
     reminded.push(key);
     const message = "Deadline reminder: “" + task.title + "” is due within 24 hours" +
       (task.assignee ? " (assigned to " + task.assignee + ")" : "") + ".";
-    addActivity(message);
+    addActivity(message, task.teamId);
     save();
     toast("Reminder: “" + task.title + "” is due within 24 hours");
     if ("Notification" in window && Notification.permission === "granted") {
@@ -489,7 +737,7 @@ function refreshVisiblePage() {
   }
 }
 
-function pageHeader(title, description) {
+function pageHeader(title, description, teamId) {
   const header = el("header", "topbar page-topbar");
   const heading = el("h1", "page-title");
   const pageIcon = el("svg", "icon page-title-icon");
@@ -522,7 +770,7 @@ function pageHeader(title, description) {
   if (currentPage === "dashboard" || currentPage === "tasks") {
     const addButton = el("button", "primary", "+ Add New Task");
     addButton.type = "button";
-    addButton.addEventListener("click", openModal);
+    addButton.addEventListener("click", function () { openTaskForm(teamId); });
     actions.appendChild(addButton);
   }
   header.appendChild(menuButton);
@@ -547,9 +795,31 @@ function renderPage(page) {
 }
 
 function getMembers() {
-  const names = new Set(tasks.map(function (task) { return task.assignee; }).filter(Boolean));
+  const names = new Set(getVisibleTasks().map(function (task) { return task.assignee; }).filter(Boolean));
   if (currentUser) names.add(currentUser);
   return Array.from(names).sort(function (a, b) { return a.localeCompare(b); });
+}
+
+function isAssignedToCurrentUser(task) {
+  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const userId = String(localStorage.getItem("userId") || "");
+  if (email && (
+    normalizeEmail(task.assigneeEmail) === email ||
+    normalizeEmail(task.assigneeId) === email ||
+    normalizeEmail(task.assignee) === email
+  )) return true;
+  if (userId && String(task.assigneeId || "") === userId) return true;
+  return false;
+}
+
+function isProjectOwner(teamId) {
+  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const team = getVisibleTeams().find(function (item) { return item.id === String(teamId); });
+  return Boolean(email && team && team.ownerEmail === email);
+}
+
+function canUpdateTaskStatus(task) {
+  return isAssignedToCurrentUser(task) || isProjectOwner(task.teamId);
 }
 
 window.TeamTaskBoard = {
@@ -562,16 +832,33 @@ window.TeamTaskBoard = {
     refreshVisiblePage();
   },
   refreshPage: refreshVisiblePage,
-  getTasks: function () { return tasks; },
-  getActivity: function () { return activity; },
+  getTasks: getVisibleTasks,
+  getTeams: function () {
+    return getVisibleTeams().map(function (team) {
+      return { id: team.id, name: team.name };
+    });
+  },
+  getTeamName: function (teamId) {
+    if (!teamId) return "No project";
+    const team = getVisibleTeams().find(function (item) { return item.id === String(teamId); });
+    return team ? team.name : "No project";
+  },
+  getActivity: getVisibleActivity,
   getMembers: getMembers,
+  isAssignedToCurrentUser: isAssignedToCurrentUser,
+  isProjectOwner: isProjectOwner,
+  canUpdateTaskStatus: canUpdateTaskStatus,
+  isTeamVisible: function (teamId) {
+    return getVisibleTeams().some(function (team) { return team.id === String(teamId); });
+  },
   currentUser: function () { return currentUser; },
+  currentEmail: function () { return localStorage.getItem("currentEmail") || ""; },
   addActivity: addActivity,
   save: save,
   deleteTask: function (id) {
     const deletedTask = tasks.find(function (task) { return task.id === id; });
     tasks = tasks.filter(function (task) { return task.id !== id; });
-    if (deletedTask) addActivity((currentUser || "User") + " deleted " + deletedTask.title);
+    if (deletedTask) addActivity((currentUser || "User") + " deleted " + deletedTask.title, deletedTask.teamId);
     save();
     refreshVisiblePage();
   },
@@ -583,7 +870,7 @@ window.TeamTaskBoard = {
     if (remindersEnabled) checkDeadlineReminders();
   },
   requestDesktopAlerts: requestDesktopAlerts,
-  openTaskForm: openModal,
+  openTaskForm: openTaskForm,
   helpers: {
     el: el,
     pageHeader: pageHeader,

@@ -86,7 +86,7 @@ body.app-body {
   place-items: center;
   border-radius: 50%;
   background: var(--lilac);
-  color: var(--purple);
+  color: #fff;
   font-weight: 700;
 }
 
@@ -258,7 +258,7 @@ a.date-chip:hover { border-color: var(--purple); background: var(--lilac-bg); te
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--lilac);
-  color: var(--purple);
+  color: #fff;
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
