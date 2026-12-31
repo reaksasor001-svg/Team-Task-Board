@@ -39,14 +39,13 @@ body.app-body {
   display: flex;
   flex-direction: column;
   padding: 20px 14px;
-  background:
-    linear-gradient(180deg, #2b1834 0%, #201428 100%);
-  border-right: 1px solid #493555;
-  box-shadow: 12px 0 38px rgba(42, 17, 58, 0.16);
+  background: #f8f5fc;
+  border-right: 1px solid #e3d9f5;
+  box-shadow: 12px 0 38px rgba(31, 26, 46, 0.05);
 }
 
-.side-brand strong { color: #fffaf7; }
-.side-brand span { color: #bdb2c4; }
+.side-brand strong { color: #1f1a2e; }
+.side-brand span { color: #6b6478; }
 
 .side-brand {
   display: flex;
@@ -58,7 +57,7 @@ body.app-body {
 .logo.small { width: 38px; height: 38px; margin: 0; flex-shrink: 0; }
 .logo.small .icon { width: 22px; height: 22px; }
 .side-brand strong { display: block; font-size: 17px; }
-.side-brand span { font-size: 15px; color: var(--muted); }
+.side-brand span { font-size: 15px; color: #6b6478; }
 
 .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 
@@ -70,27 +69,29 @@ body.app-body {
   border-radius: 9px;
   font-size: 13px;
   font-weight: 500;
-  color: #d8cedd;
+  color: #3d3650;
   transition: transform 180ms ease, background 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
 .nav-item .icon { display: block; width: 18px; height: 18px; }
 .nav-item:hover {
   transform: translateX(3px);
-  background: rgba(255, 255, 255, 0.09);
-  color: #f7efff;
+  background: #efe6fc;
+  color: #3d3650;
   text-decoration: none;
-  box-shadow: inset 3px 0 0 rgba(216, 179, 109, 0.8);
+  box-shadow: inset 3px 0 0 rgba(82, 0, 181, 0.18);
 }
 .nav-item.active {
-  background: linear-gradient(135deg, #ead49e, #c99b4b);
-  color: #251a2a;
-  box-shadow: 0 8px 20px rgba(205, 164, 92, 0.18);
+  background: #5200b5;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(82, 0, 181, 0.18);
 }
 
 .nav-item.active:hover {
   transform: translateX(3px);
-  box-shadow: 0 12px 26px rgba(205, 164, 92, 0.26);
+  background: #5200b5;
+  color: #fff;
+  box-shadow: 0 12px 26px rgba(82, 0, 181, 0.24);
 }
 
 .user-card {
@@ -98,9 +99,9 @@ body.app-body {
   align-items: center;
   gap: 10px;
   padding: 10px;
-  border: 1px solid #5d4868;
+  border: 1px solid #e3d9f5;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.055);
+  background: #fff;
 }
 
 .avatar {
@@ -116,8 +117,8 @@ body.app-body {
 }
 
 .user-info { flex: 1; min-width: 0; }
-.user-info strong { display: block; color: #fffaf7; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user-info span { font-size: 11px; color: #bdb2c4; }
+.user-info strong { display: block; color: #1f1a2e; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-info span { font-size: 11px; color: #6b6478; }
 
 .logout {
   display: flex;
@@ -125,11 +126,11 @@ body.app-body {
   border: none;
   border-radius: 8px;
   background: none;
-  color: #cbbfd1;
+  color: #3d3650;
   cursor: pointer;
 }
 
-.logout:hover { background: rgba(255, 255, 255, 0.08); color: #ead49e; }
+.logout:hover { background: #efe6fc; color: #5200b5; }
 
 .logout,
 .user-card {
@@ -138,9 +139,9 @@ body.app-body {
 
 .user-card:hover {
   transform: translateY(-2px);
-  border-color: #80618f;
-  background: rgba(255, 255, 255, 0.085);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+  border-color: #e3d9f5;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(31, 26, 46, 0.08);
 }
 
 /* ---------- Main ---------- */

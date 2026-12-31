@@ -727,8 +727,10 @@ $("logoutBtn").addEventListener("click", function () {
 });
 
 function refreshVisiblePage() {
-  addTeamSelector();
-  loadAvailableTeams();
+  if (currentPage !== "members") {
+    addTeamSelector();
+    loadAvailableTeams();
+  }
 
   if (isDashboardPage) render();
   else {
