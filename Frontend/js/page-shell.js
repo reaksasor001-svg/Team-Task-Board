@@ -4,9 +4,9 @@
     ["tasks", "myTasks.html", "Task", '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'],
     ["members", "teammembers.html", "Team Members", '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .7 3.5 2.6 3.5 5.5"/>'],
     ["messages", "messages.html", "Messages", '<path d="M4 5h16v11H9l-5 4z"/>'],
-    ["calendar", "Calendar.html", "Calendar", '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
-    ["reports", "Reports.html", "Reports", '<path d="M5 20V10M12 20V4M19 20v-7"/>'],
-    ["settings", "Settings.html", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>']
+    ["calendar", "calendar.html", "Calendar", '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
+    ["reports", "reports.html", "Reports", '<path d="M5 20V10M12 20V4M19 20v-7"/>'],
+    ["settings", "settings.html", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>']
   ];
 
   function shellElement(tag, className, text) {
