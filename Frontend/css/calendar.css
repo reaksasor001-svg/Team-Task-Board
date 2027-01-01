@@ -53,7 +53,7 @@ body[data-page="calendar"] .calendar-legend {
   border-radius: 12px;
   background: #FFFFFF;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 600;
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.05);
 }
@@ -91,7 +91,7 @@ body[data-page="calendar"] .calendar-controls {
 
 body[data-page="calendar"] .calendar-controls strong {
   color: var(--text-primary);
-  font-size: clamp(18px, 2vw, 22px);
+  font-size: 16px;
   font-weight: 750;
   letter-spacing: -0.025em;
   text-align: left;
@@ -117,14 +117,14 @@ body[data-page="calendar"] .calendar-nav {
   width: 44px;
   min-width: 44px;
   padding: 0;
-  font-size: 22px;
+  font-size: 16px;
   line-height: 1;
 }
 
 body[data-page="calendar"] .calendar-nav {
   min-width: 44px;
   border-color: var(--border);
-  font-size: 23px;
+  font-size: 16px;
 }
 
 body[data-page="calendar"] .calendar-today {
@@ -175,7 +175,7 @@ body[data-page="calendar"] .calendar-grid {
 body[data-page="calendar"] .calendar-day-name {
   padding: 9px 4px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -255,7 +255,7 @@ body[data-page="calendar"] .calendar-date {
   height: 28px;
   margin: 0 0 7px;
   color: #111827;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1;
   border-radius: 50%;
@@ -295,7 +295,7 @@ body[data-page="calendar"] .calendar-task {
   border-radius: 999px;
   background: #efe6fc;
   color: #5200b5;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 650;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -367,14 +367,19 @@ body[data-page="calendar"] .summary-bell {
   border-radius: 11px;
   background: var(--blue-soft);
   color: var(--primary);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
+}
+
+body[data-page="calendar"] .overdue-summary .summary-icon {
+  background: #fef2f2;
+  color: #dc2626;
 }
 
 body[data-page="calendar"] .summary-bell {
   background: var(--bg-soft);
   color: var(--primary);
-  font-size: 17px;
+  font-size: 16px;
 }
 
 body[data-page="calendar"] .summary-task {
@@ -403,6 +408,17 @@ body[data-page="calendar"] .summary-task:hover {
 body[data-page="calendar"] .summary-task:hover strong { color: var(--primary); }
 body[data-page="calendar"] .overdue-task:hover strong { color: var(--primary-hover); }
 
+body[data-page="calendar"] .overdue-summary .summary-task:hover {
+  border-color: #dc2626;
+  box-shadow:
+    0 10px 22px rgba(220, 38, 38, 0.10),
+    inset 3px 0 0 rgba(220, 38, 38, 0.08);
+}
+
+body[data-page="calendar"] .overdue-summary .summary-task:hover strong {
+  color: #dc2626;
+}
+
 body[data-page="calendar"] .summary-task strong,
 body[data-page="calendar"] .summary-task small {
   display: block;
@@ -413,18 +429,18 @@ body[data-page="calendar"] .summary-task small {
 
 body[data-page="calendar"] .summary-task strong {
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 720;
 }
 
 body[data-page="calendar"] .summary-task small {
   margin-top: 6px;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 16px;
 }
 
 body[data-page="calendar"] .overdue-task {
-  background: var(--blue-background);
+  background: #fef2f2;
   border-color: var(--border);
 }
 
@@ -449,9 +465,9 @@ body[data-page="calendar"] .days-pill {
 body[data-page="calendar"] .warning-mark {
   width: 22px;
   height: 22px;
-  background: var(--primary-hover);
+  background: #dc2626;
   color: #fff;
-  font-size: 11px;
+  font-size: 16px;
 }
 
 body[data-page="calendar"] .days-pill {
@@ -460,13 +476,13 @@ body[data-page="calendar"] .days-pill {
   padding: 0 8px;
   background: var(--bg-soft);
   color: var(--primary);
-  font-size: 10px;
+  font-size: 16px;
 }
 
 body[data-page="calendar"] .summary-empty {
   padding: 22px 14px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 16px;
   text-align: center;
   background: var(--blue-background);
   border-radius: 12px;
@@ -513,7 +529,7 @@ body[data-page="calendar"] .summary-empty {
   }
 
   body[data-page="calendar"] .calendar-controls > .calendar-week {
-    font-size: 10px;
+    font-size: 16px;
     padding: 6px 8px;
   }
 
@@ -532,12 +548,12 @@ body[data-page="calendar"] .summary-empty {
     width: 28px;
     height: 28px;
     margin-bottom: 5px;
-    font-size: 18px;
+    font-size: 16px;
   }
 
   body[data-page="calendar"] .calendar-task {
     padding: 4px;
-    font-size: 12px;
+    font-size: 16px;
   }
 
   body[data-page="calendar"] .calendar-sidebar {

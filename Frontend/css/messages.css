@@ -15,18 +15,18 @@ body[data-page="messages"] .message-list {
 }
 
 .team-chat-heading h2 {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .team-chat-back {
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .team-message-author {
   display: block;
   margin-bottom: 4px;
   color: var(--purple);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .messages-controls {
@@ -117,7 +117,7 @@ body[data-page="messages"] .message-list {
   border-radius: 50%;
   background: #E2E8F0;
   color: #334155;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -167,7 +167,7 @@ body[data-page="messages"] .message-list {
 .team-message-author,
 .team-message-time {
   margin: 0;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .team-message.own .team-message-author,
@@ -235,13 +235,13 @@ body[data-page="messages"] .message-list {
 
 .message-profile-card .profile-initials {
   color: #334155;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .message-profile-card span:not(.profile-initials) {
   color: #64748B;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 @media (max-width: 600px) {

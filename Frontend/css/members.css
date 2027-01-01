@@ -22,7 +22,7 @@ body[data-page="members"] .page-topbar {
   border-radius: 9px;
   background: #f2e8ff;
   color: var(--purple);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -43,13 +43,13 @@ body[data-page="members"] .page-topbar {
 
 .member-alert-copy strong {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .member-alert-copy p {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.45;
 }
 
@@ -59,7 +59,7 @@ body[data-page="members"] .page-topbar {
   border-radius: 999px;
   background: #f0e5ff;
   color: var(--purple);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -83,7 +83,7 @@ body[data-page="members"] .page-topbar {
   background: #fff;
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .member-toolbar input {
@@ -138,7 +138,7 @@ body[data-page="members"] .member-card:hover {
   border-radius: 12px;
   background: linear-gradient(145deg, #f3eaff, #e8dcfb);
   color: var(--purple);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -157,7 +157,7 @@ body[data-page="members"] .member-card:hover {
 .member-identity p {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .member-role {
@@ -166,7 +166,7 @@ body[data-page="members"] .member-card:hover {
   border-radius: 999px;
   background: #efe7fb;
   color: var(--purple);
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -193,14 +193,14 @@ body[data-page="members"] .member-card:hover {
 .member-card-stat strong {
   display: block;
   color: var(--text);
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .member-card-stat span {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .member-progress-heading {
@@ -209,7 +209,7 @@ body[data-page="members"] .member-card:hover {
   gap: 8px;
   margin-top: 13px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .member-progress-heading strong {
@@ -245,7 +245,7 @@ body[data-page="members"] .member-progress span {
 .member-health {
   padding: 4px 8px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -261,7 +261,7 @@ body[data-page="members"] .member-progress span {
 
 .member-view-tasks {
   color: var(--purple);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -281,7 +281,7 @@ body[data-page="members"] .member-progress span {
 .member-empty p {
   margin-top: 5px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .member-task-panel-backdrop {
@@ -330,7 +330,7 @@ body[data-page="members"] .member-progress span {
 
 .member-task-panel-header h2 {
   overflow-wrap: anywhere;
-  font-size: 20px;
+  font-size: 16px;
 }
 
 .member-task-panel-close {
@@ -342,7 +342,7 @@ body[data-page="members"] .member-progress span {
   background: #f4eefb;
   color: var(--purple);
   font: inherit;
-  font-size: 25px;
+  font-size: 16px;
   line-height: 1;
   cursor: pointer;
 }
@@ -377,7 +377,7 @@ body[data-page="members"] .member-progress span {
   gap: 12px;
   padding-top: 6px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .member-task-panel-detail strong {
@@ -389,7 +389,7 @@ body[data-page="members"] .member-progress span {
 .member-task-panel-empty {
   padding: 16px 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .member-task-panel-footer {
@@ -405,7 +405,7 @@ body[data-page="members"] .member-progress span {
   border-radius: 9px;
   background: var(--purple);
   color: #fff;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -446,7 +446,7 @@ body[data-page="members"] .member-progress span {
   background: #fff;
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
@@ -530,7 +530,7 @@ body[data-page="members"] .member-progress span {
 
 .team-workspace-title h2 {
   overflow-wrap: anywhere;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .team-active-badge,
@@ -540,7 +540,7 @@ body[data-page="members"] .member-progress span {
   border-radius: 999px;
   background: #e4f6e9;
   color: #217342;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -552,7 +552,7 @@ body[data-page="members"] .member-progress span {
 .team-description {
   margin-top: 7px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -577,12 +577,12 @@ body[data-page="members"] .member-progress span {
 
 .team-code-label {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .team-code {
   color: var(--purple);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
@@ -592,7 +592,7 @@ body[data-page="members"] .member-progress span {
   padding: 4px 8px;
   border-radius: 7px;
   color: var(--purple);
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .team-chat-link {
@@ -600,7 +600,7 @@ body[data-page="members"] .member-progress span {
   border-radius: 8px;
   background: #f0e5ff;
   color: var(--purple);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -616,7 +616,7 @@ body[data-page="members"] .member-progress span {
   background: var(--purple);
   color: #fff;
   font: inherit;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -639,7 +639,7 @@ body[data-page="members"] .member-progress span {
 .team-empty p {
   margin-top: 4px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .member-invitation-panels {
@@ -676,7 +676,7 @@ body[data-page="members"] .member-progress span {
   border-radius: 999px;
   background: #f0e5ff;
   color: var(--purple);
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -686,7 +686,7 @@ body[data-page="members"] .member-progress span {
   border: 1px dashed #e2d9ed;
   border-radius: 9px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .invitation-row,
@@ -715,13 +715,13 @@ body[data-page="members"] .member-progress span {
 }
 
 .invitation-details strong {
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .invitation-details small {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .invitation-state.pending,
@@ -733,7 +733,7 @@ body[data-page="members"] .member-progress span {
 .invitation-button {
   min-height: 27px;
   padding: 5px 8px;
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .invitation-button.revoke,
@@ -762,7 +762,7 @@ body[data-page="members"] .member-progress span {
 body[data-page="members"] .member-remove-button {
   min-height: 27px;
   padding: 5px 8px;
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .member-dialog {
@@ -794,13 +794,13 @@ body[data-page="members"] .member-remove-button {
 }
 
 .member-dialog-heading h2 {
-  font-size: 20px;
+  font-size: 16px;
 }
 
 .member-dialog-heading p {
   margin-top: 5px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -812,7 +812,7 @@ body[data-page="members"] .member-remove-button {
   border-radius: 9px;
   background: #fff;
   color: var(--muted);
-  font-size: 21px;
+  font-size: 16px;
   line-height: 1;
   cursor: pointer;
 }
@@ -836,7 +836,7 @@ body[data-page="members"] .member-remove-button {
 }
 
 .member-field label {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -850,7 +850,7 @@ body[data-page="members"] .member-remove-button {
   background: #fff;
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   box-sizing: border-box;
 }
 
@@ -907,13 +907,13 @@ body[data-page="members"] .member-remove-button {
 }
 
 .member-email-match strong {
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .member-email-match span,
 .member-email-match-empty {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .member-email-match-empty {
@@ -925,7 +925,7 @@ body[data-page="members"] .member-remove-button {
   min-height: 14px;
   margin: 0;
   color: #b42318;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .member-dialog-form .primary.full {
