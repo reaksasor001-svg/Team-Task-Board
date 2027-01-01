@@ -2,7 +2,67 @@
   const app = window.TeamTaskBoard;
   const el = app.helpers.el;
 
+  function renderProjectSettings(root, team) {
+    const details = app.getTeamDetails(team.id) || team;
+    const panel = el("section", "panel project-settings-panel");
+    panel.appendChild(el("h2", "", "Project settings"));
+
+    [
+      ["Project name", details.name || team.name],
+      ["Description", details.description || "No description provided."],
+      ["Invite code", details.code || "Invite code unavailable."]
+    ].forEach(function (item) {
+      const row = el("div", "project-setting-row");
+      row.appendChild(el("span", "", item[0]));
+      row.appendChild(el("strong", "", item[1]));
+      panel.appendChild(row);
+    });
+
+    const isOwner = app.isProjectOwner(team.id);
+    const action = el("button", "project-danger-button" + (isOwner ? " delete-project-button" : ""), isOwner ? "Delete Project" : "Leave Project");
+    action.type = "button";
+    action.disabled = !isOwner;
+    panel.appendChild(action);
+
+    if (isOwner) {
+      const status = el("p", "project-delete-status");
+      status.setAttribute("role", "status");
+      panel.appendChild(status);
+
+      const dialog = el("dialog", "project-delete-dialog");
+      const title = el("h2", "", "Delete this project?");
+      title.id = "projectDeleteTitle";
+      dialog.setAttribute("aria-labelledby", title.id);
+      dialog.appendChild(title);
+
+      const actions = el("div", "project-delete-actions");
+      const cancelButton = el("button", "project-delete-cancel", "Cancel");
+      cancelButton.type = "button";
+      cancelButton.addEventListener("click", function () { dialog.close(); });
+      const confirmButton = el("button", "project-delete-confirm", "Delete");
+      confirmButton.type = "button";
+      confirmButton.addEventListener("click", function () {
+        dialog.close();
+        status.textContent = "Delete is not connected yet";
+      });
+      actions.appendChild(cancelButton);
+      actions.appendChild(confirmButton);
+      dialog.appendChild(actions);
+      root.appendChild(dialog);
+
+      action.addEventListener("click", function () { dialog.showModal(); });
+      dialog.addEventListener("click", function (event) {
+        if (event.target === dialog) dialog.close();
+      });
+    } else {
+      panel.appendChild(el("p", "project-action-unavailable",
+        "Leaving a project is unavailable: the backend has no member leave endpoint."));
+    }
+    root.appendChild(panel);
+  }
+
   function renderTasksPage(root) {
+    root.textContent = "";
     const params = new URLSearchParams(window.location.search);
     const selectedTeamId = params.get("team");
     const projectScoped = Boolean(selectedTeamId);
@@ -12,7 +72,7 @@
       : null;
     const header = app.helpers.pageHeader(
       selectedTeam ? selectedTeam.name : (projectScoped ? "Project not found" : "My Tasks"),
-      selectedTeam ? "Tasks for this project." : (projectScoped ? "This project is unavailable." : "See task ownership, deadlines, and progress at a glance."),
+      selectedTeam ? "Project workspace." : (projectScoped ? "This project is unavailable." : "See task ownership, deadlines, and progress at a glance."),
       projectScoped && selectedTeam ? selectedTeam.id : ""
     );
     if (projectScoped && !selectedTeam) {
@@ -34,7 +94,76 @@
       return;
     }
 
-    const scopeTasks = app.getTasks().filter(function (task) {
+    if (projectScoped && selectedTeam) {
+      document.title = selectedTeam.name + " - Team Task Board";
+      const topActions = header.querySelector(".top-actions");
+      if (topActions) {
+        if (params.get("tab") === "chat" || params.get("tab") === "members" ||
+            params.get("tab") === "settings") {
+          topActions.textContent = "";
+        } else {
+          const addTaskButton = topActions.querySelector(".primary");
+          if (addTaskButton) addTaskButton.textContent = "Add Task";
+        }
+      }
+
+      const tabs = el("nav", "project-tabs");
+      tabs.setAttribute("aria-label", "Project sections");
+      tabs.setAttribute("role", "tablist");
+      const projectTabItems = [
+        ["tasks", "Tasks"],
+        ["chat", "Group Chat"],
+        ["members", "Members"],
+        ["settings", "Settings"]
+      ];
+      const requestedTab = params.get("tab") || "tasks";
+      const activeTab = projectTabItems.some(function (item) { return item[0] === requestedTab; })
+        ? requestedTab
+        : "tasks";
+      projectTabItems.forEach(function (item) {
+        const button = el("button", "project-tab" + (activeTab === item[0] ? " active" : ""), item[1]);
+        button.type = "button";
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-selected", String(activeTab === item[0]));
+        button.addEventListener("click", function () {
+          const url = new URL(window.location.href);
+          url.searchParams.set("tab", item[0]);
+          window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+          renderTasksPage(root);
+        });
+        tabs.appendChild(button);
+      });
+      root.appendChild(tabs);
+
+      if (activeTab === "chat") {
+        const chat = el("div", "project-tab-content project-tab-chat");
+        if (typeof app.renderTeamChat === "function") {
+          app.renderTeamChat(chat, selectedTeam.id);
+        } else {
+          chat.appendChild(el("p", "muted", "Group chat is unavailable."));
+        }
+        root.appendChild(chat);
+        return;
+      }
+      if (activeTab === "members") {
+        const members = el("div", "project-tab-content project-tab-members");
+        if (typeof app.renderProjectMembers === "function") {
+          app.renderProjectMembers(members, selectedTeam.id);
+        } else {
+          members.appendChild(el("p", "muted", "Project members are unavailable."));
+        }
+        root.appendChild(members);
+        return;
+      }
+      if (activeTab === "settings") {
+        renderProjectSettings(root, selectedTeam);
+        return;
+      }
+    } else {
+      document.title = "My Tasks - Team Task Board";
+    }
+
+    const scopeTasks = (projectScoped ? app.getTeamTasks(selectedTeam.id) : app.getTasks()).filter(function (task) {
       return !projectScoped || (selectedTeam && String(task.teamId) === String(selectedTeam.id));
     });
     if (scopeTasks.length === 0 && (!projectScoped || selectedTeam)) {
@@ -43,12 +172,6 @@
       emptyProject.appendChild(el("p", "", selectedTeam
         ? "Add the first task to " + selectedTeam.name + "."
         : "Create a task to get started."));
-      if (selectedTeam) {
-        const addTask = el("button", "primary", "Add Task");
-        addTask.type = "button";
-        addTask.addEventListener("click", function () { app.openTaskForm(selectedTeam.id); });
-        emptyProject.appendChild(addTask);
-      }
       root.appendChild(emptyProject);
       if (projectScoped && selectedTeam) return;
     }
@@ -75,12 +198,15 @@
     const allMembers = el("option", "", "All Members");
     allMembers.value = "";
     memberFilter.appendChild(allMembers);
-    app.getMembers().forEach(function (member) {
+    const projectMemberNames = projectScoped
+      ? Array.from(new Set(scopeTasks.map(function (task) { return task.assignee; }).filter(Boolean)))
+      : app.getMembers();
+    projectMemberNames.forEach(function (member) {
       const option = el("option", "", member);
       option.value = member;
       memberFilter.appendChild(option);
     });
-    if (selectedMember && app.getMembers().indexOf(selectedMember) === -1) {
+    if (selectedMember && projectMemberNames.indexOf(selectedMember) === -1) {
       const option = el("option", "", selectedMember);
       option.value = selectedMember;
       memberFilter.appendChild(option);
@@ -104,7 +230,8 @@
     function drawBoard() {
       board.textContent = "";
       const query = search.value.trim().toLowerCase();
-      const filtered = app.getTasks().filter(function (task) {
+      const availableTasks = projectScoped ? app.getTeamTasks(selectedTeam.id) : app.getTasks();
+      const filtered = availableTasks.filter(function (task) {
         const searchableText = [task.title, task.description, task.assignee].join(" ").toLowerCase();
         const taskEmail = String(task.assigneeEmail || task.assigneeId || "").trim().toLowerCase();
         const matchesSelectedMember = !memberFilter.value ||
@@ -112,13 +239,8 @@
           taskEmail === memberFilter.value.trim().toLowerCase();
         const matchesProject = !projectScoped ||
           Boolean(selectedTeam && String(task.teamId) === String(selectedTeam.id));
-        const canViewProjectTask = !projectScoped ||
-          Boolean(selectedTeam && (
-            app.isProjectOwner(selectedTeam.id) || app.isAssignedToCurrentUser(task)
-          ));
         return (!query || searchableText.indexOf(query) !== -1) &&
           matchesProject &&
-          canViewProjectTask &&
           (!statusFilter.value || task.status === statusFilter.value) &&
           (priorityFilter.value === "all" || task.priority === priorityFilter.value) &&
           matchesSelectedMember;

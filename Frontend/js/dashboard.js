@@ -101,6 +101,8 @@ function getTaskTeams() {
     return {
       id: id,
       name: team.name || (savedTeam && savedTeam.name) || "Team",
+      description: team.description || (savedTeam && savedTeam.description) || "",
+      code: team.code || (savedTeam && savedTeam.code) || "",
       owner: team.createdBy || null,
       ownerEmail: normalizeEmail(team.createdBy && team.createdBy.email || (savedTeam && savedTeam.ownerEmail)),
       members: team.members || [],
@@ -117,6 +119,8 @@ function getTaskTeams() {
     teams.push({
       id: id,
       name: team.name || "Team",
+      description: team.description || "",
+      code: team.code || "",
       owner: null,
       ownerEmail: normalizeEmail(team.ownerEmail),
       members: [],
@@ -416,6 +420,16 @@ function getVisibleTasks() {
   });
 }
 
+function getTeamTasks(teamId) {
+  const normalizedTeamId = String(teamId || "");
+  if (!normalizedTeamId || !getVisibleTeams().some(function (team) {
+    return team.id === normalizedTeamId;
+  })) return [];
+  return tasks.filter(function (task) {
+    return String(task.teamId || "") === normalizedTeamId;
+  });
+}
+
 // ---------- Date helpers ----------
 function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function parseDate(str) { const p = str.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
@@ -675,6 +689,51 @@ function renderTaskRows(today) {
 
 // ---------- Modal ----------
 const modal = $("modal");
+let taskFormSubmitted = false;
+
+function setTaskFieldError(controlId, errorId, message, isValid) {
+  const showError = taskFormSubmitted && !isValid;
+  const control = $(controlId);
+  const error = $(errorId);
+  control.classList.toggle("task-form-invalid", showError);
+  error.textContent = showError ? message : "";
+  return isValid;
+}
+
+function updateTaskFormErrors() {
+  const titleIsValid = Boolean($("taskTitle").value.trim());
+  const dueIsValid = Boolean($("taskDue").value);
+  const teamId = $("taskTeam").value;
+  const teamIsValid = getVisibleTeams().some(function (item) {
+    return item.id === String(teamId);
+  });
+
+  const assigneeSelect = $("taskAssignee");
+  const selectedAssignee = assigneeSelect.options[assigneeSelect.selectedIndex];
+  const assigneeIsValid =
+    Boolean(normalizeEmail(assigneeSelect.value)) &&
+    Boolean(selectedAssignee) &&
+    !selectedAssignee.disabled &&
+    Boolean(selectedAssignee.dataset.userId);
+
+  setTaskFieldError("taskTitle", "taskTitleError", "Please enter a task title.", titleIsValid);
+  setTaskFieldError("taskTeam", "taskTeamError", "Choose a project you belong to.", teamIsValid);
+  setTaskFieldError("taskAssignee", "taskAssigneeError", "Please choose a team member.", assigneeIsValid);
+  setTaskFieldError("taskDue", "taskDueError", "Please choose a due date.", dueIsValid);
+
+  return titleIsValid && teamIsValid && assigneeIsValid && dueIsValid;
+}
+
+function resetTaskFormErrors() {
+  taskFormSubmitted = false;
+  ["taskTitle", "taskTeam", "taskAssignee", "taskDue"].forEach(function (controlId) {
+    $(controlId).classList.remove("task-form-invalid");
+  });
+  ["taskTitleError", "taskTeamError", "taskAssigneeError", "taskDueError"].forEach(function (errorId) {
+    $(errorId).textContent = "";
+  });
+}
+
 function addTeamSelector() {
   const form = $("taskForm");
   if (!form || $("taskTeam")) return;
@@ -703,6 +762,7 @@ function openModal(dueDate) {
   $("taskTitle").focus();
 }
 function openTaskForm(teamId) {
+  resetTaskFormErrors();
   taskFormTeamId = teamId ? String(teamId) : "";
   const teamSelect = $("taskTeam");
   const assigneeSelect = $("taskAssignee");
@@ -717,6 +777,12 @@ function closeModal() { modal.classList.add("hidden"); }
 if ($("taskTeam")) $("taskTeam").addEventListener("change", function () {
   if (!taskFormTeamId) updateTaskModalTitle();
   populateTaskAssignees(false);
+});
+$("taskForm").addEventListener("input", function () {
+  if (taskFormSubmitted) updateTaskFormErrors();
+});
+$("taskForm").addEventListener("change", function () {
+  if (taskFormSubmitted) updateTaskFormErrors();
 });
 if ($("manageBtn")) $("manageBtn").addEventListener("click", function () { openTaskForm(); });
 if ($("closeModal")) $("closeModal").addEventListener("click", closeModal);
@@ -746,25 +812,9 @@ $("taskForm").addEventListener("submit", async function (event) {
   const priority = $("taskPriority").value;
   const selectedStatus = $("taskStatus").value;
 
-  $("taskTitleError").textContent = title ? "" : "Please enter a task title.";
-  $("taskTeamError").textContent = team ? "" : "Choose a project you belong to.";
-  $("taskAssigneeError").textContent =
-    assigneeEmail && selectedAssignee && !selectedAssignee.disabled && assigneeId
-      ? ""
-      : "Please choose a team member.";
-  $("taskDueError").textContent = due ? "" : "Please choose a due date.";
+  taskFormSubmitted = true;
 
-  if (
-    !title ||
-    !team ||
-    !assigneeEmail ||
-    !selectedAssignee ||
-    selectedAssignee.disabled ||
-    !assigneeId ||
-    !due
-  ) {
-    return;
-  }
+  if (!updateTaskFormErrors()) return;
 
   try {
     const result = await apiRequest("/tasks", {
@@ -1263,10 +1313,25 @@ window.TeamTaskBoard = {
   },
   refreshPage: refreshVisiblePage,
   getTasks: getVisibleTasks,
+  getTeamTasks: getTeamTasks,
   getTeams: function () {
     return getVisibleTeams().map(function (team) {
       return { id: team.id, name: team.name };
     });
+  },
+  getTeamDetails: function (teamId) {
+    const team = getVisibleTeams().find(function (item) {
+      return item.id === String(teamId || "");
+    });
+    if (!team) return null;
+    return {
+      id: team.id,
+      name: team.name,
+      description: team.description,
+      code: team.code,
+      ownerEmail: team.ownerEmail,
+      memberEmails: team.memberEmails.slice()
+    };
   },
   getTeamName: function (teamId) {
     if (!teamId) return "No project";

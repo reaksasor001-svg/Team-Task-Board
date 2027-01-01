@@ -285,6 +285,147 @@
     dialog.showModal();
   }
 
+  function renderProjectMembers(root, teamId) {
+    const team = app.getTeamDetails(teamId);
+    if (!team) {
+      root.appendChild(el("p", "muted", "This project is unavailable."));
+      return;
+    }
+
+    const currentEmail = String(app.currentEmail() || "").trim().toLowerCase();
+    const isOwner = team.ownerEmail === currentEmail;
+    const users = readList("users");
+    const invitations = readList(invitationsKey);
+    const heading = el("div", "project-member-toolbar");
+    heading.appendChild(el("h2", "", "Project members"));
+    if (isOwner) {
+      const inviteButton = el("button", "primary", "Invite Member");
+      inviteButton.type = "button";
+      inviteButton.addEventListener("click", function () {
+        openProjectInviteForm(root, team, users, invitations, currentEmail);
+      });
+      heading.appendChild(inviteButton);
+    }
+    root.appendChild(heading);
+
+    const memberEmails = (team.memberEmails || []).slice();
+    if (team.ownerEmail && memberEmails.indexOf(team.ownerEmail) === -1) {
+      memberEmails.unshift(team.ownerEmail);
+    }
+    const uniqueEmails = Array.from(new Set(memberEmails.map(function (email) {
+      return String(email || "").trim().toLowerCase();
+    }).filter(Boolean)));
+    const grid = el("div", "project-member-grid");
+    if (!uniqueEmails.length) {
+      grid.appendChild(el("p", "muted", "No members are listed for this project."));
+    }
+
+    uniqueEmails.forEach(function (email) {
+      const user = users.find(function (item) {
+        return String(item.email || "").trim().toLowerCase() === email;
+      });
+      const name = email === currentEmail
+        ? app.currentUser()
+        : String(user && user.name || email);
+      const card = el("article", "project-member-card");
+      const picture = localStorage.getItem("avatar:" + email);
+      const avatar = el("div", "project-member-avatar", picture ? "" :
+        (String(name || "?").trim().charAt(0).toUpperCase() || "?"));
+      avatar.setAttribute("role", "img");
+      avatar.setAttribute("aria-label", name + " profile picture");
+      if (picture) {
+        avatar.style.backgroundImage = "url(" + picture + ")";
+        avatar.classList.add("has-picture");
+      }
+      const identity = el("div", "project-member-identity");
+      identity.appendChild(el("strong", "", name || email));
+      identity.appendChild(el("span", "", email));
+      const role = team.ownerEmail === email ? "Project owner" :
+        (email === currentEmail ? "You" : "Member");
+      card.appendChild(avatar);
+      card.appendChild(identity);
+      card.appendChild(el("span", "project-member-role", role));
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  }
+
+  function openProjectInviteForm(root, team, users, invitations, currentEmail) {
+    const joinedEmails = new Set((team.memberEmails || []).map(function (email) {
+      return String(email || "").trim().toLowerCase();
+    }));
+    if (team.ownerEmail) joinedEmails.add(team.ownerEmail);
+    const pendingEmails = new Set(invitations.filter(function (invitation) {
+      return String(invitation.teamId) === String(team.id) &&
+        invitation.status === "pending";
+    }).map(function (invitation) {
+      return String(invitation.email || "").trim().toLowerCase();
+    }));
+    const registeredUsers = users.map(function (user) {
+      return {
+        name: String(user.name || user.email || ""),
+        email: String(user.email || "").trim().toLowerCase()
+      };
+    }).filter(function (user, index, all) {
+      return user.email && user.email !== currentEmail &&
+        all.findIndex(function (item) { return item.email === user.email; }) === index;
+    });
+
+    openForm(
+      root,
+      "Invite a member",
+      "Choose a registered user to invite to " + team.name + ".",
+      [{
+        name: "inviteEmail",
+        label: "Registered user",
+        placeholder: "Search by name or email",
+        userPicker: true,
+        getOptions: function () {
+          return registeredUsers.map(function (user) {
+            const joined = joinedEmails.has(user.email);
+            const pending = !joined && pendingEmails.has(user.email);
+            return {
+              value: user.email,
+              name: user.name,
+              email: user.email,
+              status: joined ? "joined" : pending ? "pending" : "",
+              disabled: joined || pending
+            };
+          });
+        }
+      }],
+      "Send Invitation",
+      function (values, error) {
+        const inviteEmail = String(values.inviteEmail || "").trim().toLowerCase();
+        if (!registeredUsers.some(function (user) { return user.email === inviteEmail; }) ||
+            inviteEmail === currentEmail) {
+          error.textContent = "Choose a registered user to invite.";
+          return false;
+        }
+        if (joinedEmails.has(inviteEmail)) {
+          error.textContent = "This user is already a member of this project.";
+          return false;
+        }
+        if (pendingEmails.has(inviteEmail)) {
+          error.textContent = "This user already has a pending invitation.";
+          return false;
+        }
+
+        invitations.push({
+          id: makeId(),
+          teamId: team.id,
+          teamName: team.name,
+          email: inviteEmail,
+          invitedBy: app.currentUser(),
+          status: "pending",
+          createdAt: Date.now()
+        });
+        writeList(invitationsKey, invitations);
+        return true;
+      }
+    );
+  }
+
   function renderMembersPage(root) {
     root.appendChild(app.helpers.pageHeader("Team Members", "Manage your team, invite classmates, and balance workloads."));
 
@@ -435,18 +576,18 @@
 
     activeTeams.forEach(function (team) {
       const card = el("article", "team-workspace-card");
-      const tasksUrl = "myTasks.html?team=" + encodeURIComponent(team.id);
+      const projectUrl = "myTasks.html?team=" + encodeURIComponent(team.id) + "&tab=tasks";
       card.tabIndex = 0;
       card.setAttribute("role", "link");
-      card.setAttribute("aria-label", "Open tasks for " + team.name);
+      card.setAttribute("aria-label", "Open project " + team.name);
       card.addEventListener("click", function (event) {
         if (event.target.closest("button, a")) return;
-        window.location.href = tasksUrl;
+        window.location.href = projectUrl;
       });
       card.addEventListener("keydown", function (event) {
         if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
         event.preventDefault();
-        window.location.href = tasksUrl;
+        window.location.href = projectUrl;
       });
       const heading = el("div", "team-workspace-heading");
       const titleArea = el("div", "team-workspace-title");
@@ -480,17 +621,14 @@
       codeArea.appendChild(copyButton);
       footer.appendChild(codeArea);
       const chatLink = el("a", "team-chat-link", "Group Chat");
-      chatLink.href = "messages.html?team=" + encodeURIComponent(team.id);
+      chatLink.href = "myTasks.html?team=" + encodeURIComponent(team.id) + "&tab=chat";
       chatLink.addEventListener("click", function (event) { event.stopPropagation(); });
       footer.appendChild(chatLink);
       const openTasks = el("button", "team-open-tasks", "Open Tasks");
       openTasks.type = "button";
       openTasks.addEventListener("click", function (event) {
         event.stopPropagation();
-        const teamTasks = app.getTasks().filter(function (task) {
-          return String(task.teamId) === String(team.id);
-        });
-        openTasksPanel(team.name + " Tasks", teamTasks, tasksUrl, event.currentTarget);
+        window.location.href = projectUrl;
       });
       footer.appendChild(openTasks);
       card.appendChild(footer);
@@ -940,6 +1078,7 @@
     refreshTeamsInBackground(root, false);
   }
 
+  app.renderProjectMembers = renderProjectMembers;
   app.registerPage("members", renderMembersPage);
   function initializeMembersPage() { app.startPage("members"); }
   if (document.readyState === "loading") {

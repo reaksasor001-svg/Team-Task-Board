@@ -270,6 +270,22 @@
     }
   }
 
+  function renderProjectTeamChat(root, teamId) {
+    activeTab = "chat";
+    const url = new URL(window.location.href);
+    url.searchParams.set("team", String(teamId));
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+    renderMessagesPage(root);
+
+    const pageHeader = root.querySelector(".page-topbar");
+    const controls = root.querySelector(".messages-controls");
+    const heading = root.querySelector(".team-chat-heading");
+    if (pageHeader) pageHeader.remove();
+    if (controls) controls.remove();
+    if (heading) heading.remove();
+  }
+
+  app.renderTeamChat = renderProjectTeamChat;
   app.registerPage("messages", renderMessagesPage);
   function initializeMessagesPage() { app.startPage("messages"); }
   if (document.readyState === "loading") {
