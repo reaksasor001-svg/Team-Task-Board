@@ -583,45 +583,88 @@ if ($("closeModal")) $("closeModal").addEventListener("click", closeModal);
 modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
 
-$("taskForm").addEventListener("submit", function (event) {
+
+$("taskForm").addEventListener("submit", async function (event) {
   event.preventDefault();
+
   const title = $("taskTitle").value.trim();
   const due = $("taskDue").value;
   const teamId = $("taskTeam").value;
-  const team = getVisibleTeams().find(function (item) { return item.id === String(teamId); });
+
+  const team = getVisibleTeams().find(function (item) {
+    return item.id === String(teamId);
+  });
+
   const assigneeSelect = $("taskAssignee");
   const selectedAssignee = assigneeSelect.options[assigneeSelect.selectedIndex];
+
   const assigneeEmail = normalizeEmail(assigneeSelect.value);
   const assigneeName = selectedAssignee && selectedAssignee.dataset.name || "";
   const assigneeId = selectedAssignee && selectedAssignee.dataset.userId || "";
+
   $("taskTitleError").textContent = title ? "" : "Please enter a task title.";
   $("taskTeamError").textContent = team ? "" : "Choose a project you belong to.";
   $("taskAssigneeError").textContent = assigneeEmail ? "" : "Please choose a team member.";
   $("taskDueError").textContent = due ? "" : "Please choose a due date.";
+
   if (!title || !team || !assigneeEmail || !due) return;
 
-  tasks.push({
-    id: Date.now(),
-    title: title,
-    teamId: teamId,
-    assignee: assigneeName,
-    assigneeId: assigneeId,
-    assigneeEmail: assigneeEmail,
-    due: due,
-    dueTime: $("taskDueTime").value || "23:59",
-    priority: $("taskPriority").value,
-    status: $("taskStatus").value
-  });
-  addActivity(currentUser + " added " + title, teamId);
-  save();
-  $("taskForm").reset();
-  $("taskPriority").value = "Medium";
-  $("taskDue").value = toInput(new Date());
-  $("taskDueTime").value = "23:59";
-  closeModal();
-  refreshVisiblePage();
-  toast("Task added");
+  try {
+    const result = await apiRequest("/tasks", {
+      method: "POST",
+      body: JSON.stringify({
+        title: title,
+        description: "",
+        status: $("taskStatus").value === "done"
+          ? "Done"
+          : $("taskStatus").value === "progress" ||
+            $("taskStatus").value === "review"
+            ? "In Progress"
+            : "Todo",
+        priority: $("taskPriority").value,
+        assignee: assigneeId,
+        dueDate: due,
+        team: teamId
+      })
+    });
+
+    const savedTask = result.task;
+
+    tasks.push({
+      id: savedTask._id,
+      title: savedTask.title,
+      teamId: String(savedTask.team._id || savedTask.team),
+      assignee: savedTask.assignee ? savedTask.assignee.name : assigneeName,
+      assigneeId: savedTask.assignee ? savedTask.assignee._id : assigneeId,
+      assigneeEmail: savedTask.assignee ? savedTask.assignee.email : assigneeEmail,
+      due: due,
+      dueTime: $("taskDueTime").value || "23:59",
+      priority: savedTask.priority,
+      status: savedTask.status === "Done"
+        ? "done"
+        : savedTask.status === "In Progress"
+          ? "progress"
+          : "todo"
+    });
+
+    addActivity(currentUser + " added " + title, teamId);
+    save();
+
+    $("taskForm").reset();
+    $("taskPriority").value = "Medium";
+    $("taskDue").value = toInput(new Date());
+    $("taskDueTime").value = "23:59";
+
+    closeModal();
+    refreshVisiblePage();
+    toast("Task saved to MongoDB!");
+
+  } catch (error) {
+    console.error("Could not save task:", error);
+    toast("Could not save task: " + error.message);
+  }
 });
+
 
 // ---------- Toast ----------
 let toastTimer;
