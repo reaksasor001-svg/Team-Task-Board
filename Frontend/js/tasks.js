@@ -41,9 +41,43 @@
       cancelButton.addEventListener("click", function () { dialog.close(); });
       const confirmButton = el("button", "project-delete-confirm", "Delete");
       confirmButton.type = "button";
-      confirmButton.addEventListener("click", function () {
-        dialog.close();
-        status.textContent = "Delete is not connected yet";
+      confirmButton.addEventListener("click", async function () {
+        confirmButton.disabled = true;
+        status.textContent = "Deleting...";
+
+        try {
+          const response = await fetch(
+            "http://3.25.99.27:5000/api/teams/" + encodeURIComponent(team.id),
+            {
+              method: "DELETE",
+              headers: {
+                Authorization: "Bearer " + app.currentToken()
+              }
+            }
+          );
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.message || "Could not delete project");
+          }
+
+          const teams = JSON.parse(
+            localStorage.getItem("teamTaskBoard.teams.v1") || "[]"
+          );
+
+          localStorage.setItem(
+            "teamTaskBoard.teams.v1",
+            JSON.stringify(teams.filter(function (item) {
+              return String(item.id || item._id) !== String(team.id);
+            }))
+          );
+
+          window.location.href = "teammembers.html";
+        } catch (error) {
+          status.textContent = error.message;
+          confirmButton.disabled = false;
+        }
       });
       actions.appendChild(cancelButton);
       actions.appendChild(confirmButton);
@@ -99,7 +133,7 @@
       const topActions = header.querySelector(".top-actions");
       if (topActions) {
         if (params.get("tab") === "chat" || params.get("tab") === "members" ||
-            params.get("tab") === "settings") {
+          params.get("tab") === "settings") {
           topActions.textContent = "";
         } else {
           const addTaskButton = topActions.querySelector(".primary");

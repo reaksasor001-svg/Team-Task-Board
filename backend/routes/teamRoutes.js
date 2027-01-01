@@ -10,10 +10,11 @@ const {
   getTeam,
   addMember,
   removeMember,
+  deleteTeam,
 } = require("../controllers/teamController");
 
 router.use(protect);
-
+router.delete("/:id", deleteTeam);
 router.post("/", createTeam);
 router.get("/", getTeams);
 router.get("/:id", getTeam);

@@ -65,7 +65,27 @@ exports.getTeam = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+// DELETE TEAM
+exports.deleteTeam = async (req, res) => {
+  try {
+    const team = await Team.findOneAndDelete({
+      _id: req.params.id,
+      createdBy: req.user.id,
+    });
 
+    if (!team) {
+      return res.status(404).json({
+        message: "Team not found or access denied",
+      });
+    }
+
+    res.status(200).json({
+      message: "Team deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
 // ADD MEMBER
 exports.addMember = async (req, res) => {
   try {
