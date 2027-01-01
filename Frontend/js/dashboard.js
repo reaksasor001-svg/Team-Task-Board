@@ -1,11 +1,20 @@
-const currentUser = localStorage.getItem("currentUser");
+function getSessionValue(key) {
+  const sessionValue = sessionStorage.getItem(key);
+  if (sessionValue) return sessionValue;
+  const legacyValue = localStorage.getItem(key);
+  if (legacyValue) sessionStorage.setItem(key, legacyValue);
+  return legacyValue || "";
+}
+
+["currentUser", "currentEmail", "token", "userId", "userRole"].forEach(getSessionValue);
+const currentUser = getSessionValue("currentUser");
 
 // Not logged in: go back to the login page
 if (!currentUser) {
   window.location.href = "Login.html";
 }
 
-const userKey = localStorage.getItem("currentEmail") || currentUser || "guest";
+const userKey = getSessionValue("currentEmail") || currentUser || "guest";
 const TASKS_KEY = "tasks_" + userKey;
 const SHARED_TASKS_KEY = "teamTaskBoard.tasks.v1";
 const ACTIVITY_KEY = "activity_" + userKey;
@@ -24,7 +33,7 @@ async function apiRequest(endpoint, options = {}) {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + localStorage.getItem("token"),
+      Authorization: "Bearer " + getSessionValue("token"),
       ...options.headers
     }
   });
@@ -47,23 +56,14 @@ async function loadAvailableTeams() {
     const select = $("taskTeam");
 
     if (select) {
-      const selectedTeamId = taskFormTeamId || select.value;
-      select.innerHTML = '<option value="">Choose a team</option>';
-
-      getVisibleTeams().forEach(function (team) {
-        const option = document.createElement("option");
-        option.value = team.id;
-        option.textContent = team.name;
-        select.appendChild(option);
-      });
-      select.value = selectedTeamId;
-      populateTaskAssignees(true);
+      populateTaskProjects(taskFormTeamId || select.value, true);
     }
 
-    console.log("TEAMS FROM MONGODB:", availableTeams);
     if (currentPage === "tasks") {
       renderPage(currentPage);
       renderTaskRows(startOfDay(new Date()));
+    } else if (currentPage === "messages") {
+      renderPage(currentPage);
     }
   } catch (error) {
     console.error("Could not load teams:", error);
@@ -112,7 +112,7 @@ function getTaskTeams() {
     const id = String(team.id || "");
     if (!id || teams.some(function (item) { return item.id === id; })) return;
     const memberEmails = (team.memberEmails || []).map(normalizeEmail).filter(Boolean);
-    const email = normalizeEmail(localStorage.getItem("currentEmail"));
+    const email = normalizeEmail(getSessionValue("currentEmail"));
     if (normalizeEmail(team.ownerEmail) !== email && memberEmails.indexOf(email) === -1) return;
     teams.push({
       id: id,
@@ -127,11 +127,41 @@ function getTaskTeams() {
 }
 
 function getVisibleTeams() {
-  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const email = normalizeEmail(getSessionValue("currentEmail"));
   if (!email) return [];
   return getTaskTeams().filter(function (team) {
     return team.ownerEmail === email || team.memberEmails.indexOf(email) !== -1;
   });
+}
+
+function updateTaskModalTitle() {
+  const title = $("modalTitle");
+  const projectId = String($("taskTeam") && $("taskTeam").value || "");
+  const team = getVisibleTeams().find(function (item) { return item.id === projectId; });
+  if (title) title.textContent = team ? "Add task to " + team.name : "Add Task";
+}
+
+function populateTaskProjects(selectedTeamId, preserveAssignee) {
+  const projectSelect = $("taskTeam");
+  if (!projectSelect) return;
+
+  const selectedId = String(selectedTeamId || "");
+  projectSelect.textContent = "";
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Choose a project";
+  projectSelect.appendChild(placeholder);
+
+  getVisibleTeams().forEach(function (team) {
+    const option = document.createElement("option");
+    option.value = team.id;
+    option.textContent = team.name;
+    projectSelect.appendChild(option);
+  });
+  projectSelect.value = selectedId;
+  projectSelect.disabled = Boolean(taskFormTeamId && projectSelect.value);
+  updateTaskModalTitle();
+  populateTaskAssignees(preserveAssignee);
 }
 
 function populateTaskAssignees(preserveSelection) {
@@ -143,11 +173,12 @@ function populateTaskAssignees(preserveSelection) {
   assigneeSelect.textContent = "";
   const placeholder = document.createElement("option");
   placeholder.value = "";
-  placeholder.textContent = "Choose a member";
+  placeholder.textContent = projectSelect.value ? "Choose a member" : "Choose a project first";
   assigneeSelect.appendChild(placeholder);
 
   const projectId = String(projectSelect.value || "");
   const team = getVisibleTeams().find(function (item) { return item.id === projectId; });
+  assigneeSelect.disabled = !team;
   if (!team) return;
 
   const users = getStoredList("users");
@@ -189,7 +220,7 @@ function populateTaskAssignees(preserveSelection) {
   team.memberEmails.forEach(function (email) { addMember(usersByEmail[email], email); });
 
   invitations.forEach(function (invitation) {
-    if (String(invitation.teamId) !== team.id || invitation.status !== "pending") return;
+    if (String(invitation.teamId || "") !== team.id || invitation.status !== "pending") return;
     const email = normalizeEmail(invitation.email);
     const user = usersByEmail[email] || {};
     if (!email) return;
@@ -199,7 +230,9 @@ function populateTaskAssignees(preserveSelection) {
   candidates.forEach(function (member) {
     const option = document.createElement("option");
     option.value = member.email;
-    option.textContent = member.name + " (" + member.email + ")" + (member.pending ? " - pending" : "");
+    option.textContent = member.pending
+      ? member.email + " - pending"
+      : member.name + " (" + member.email + ")";
     option.disabled = member.pending;
     option.dataset.name = member.name;
     option.dataset.email = member.email;
@@ -259,7 +292,7 @@ function save() {
 save();
 
 function getVisibleTasks() {
-  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const email = normalizeEmail(getSessionValue("currentEmail"));
   if (!email) return [];
 
   const teamsById = Object.create(null);
@@ -334,13 +367,13 @@ function addActivity(text, teamId) {
     text: text,
     time: Date.now(),
     teamId: teamId ? String(teamId) : "",
-    actorEmail: normalizeEmail(localStorage.getItem("currentEmail"))
+    actorEmail: normalizeEmail(getSessionValue("currentEmail"))
   });
   activity = activity.slice(0, 20);
 }
 
 function getVisibleActivity() {
-  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const email = normalizeEmail(getSessionValue("currentEmail"));
   const visibleTeamIds = Object.create(null);
   getVisibleTeams().forEach(function (team) { visibleTeamIds[team.id] = true; });
   return activity.filter(function (item) {
@@ -538,14 +571,14 @@ function addTeamSelector() {
   if (!form || $("taskTeam")) return;
 
   const group = el("div", "form-group");
-  const label = el("label", "", "Select Team");
+  const label = el("label", "", "Project");
   label.htmlFor = "taskTeam";
 
   const select = el("select");
   select.id = "taskTeam";
   select.required = true;
 
-  select.appendChild(el("option", "", "Choose a team"));
+  select.appendChild(el("option", "", "Choose a project"));
   select.options[0].value = "";
 
   group.appendChild(label);
@@ -562,20 +595,18 @@ function openModal(dueDate) {
 }
 function openTaskForm(teamId) {
   taskFormTeamId = teamId ? String(teamId) : "";
-  openModal();
   const teamSelect = $("taskTeam");
   const assigneeSelect = $("taskAssignee");
-  if (teamSelect) {
-    teamSelect.disabled = Boolean(taskFormTeamId);
-    teamSelect.value = taskFormTeamId;
-  }
+  if (teamSelect) populateTaskProjects(taskFormTeamId, false);
   if (assigneeSelect) assigneeSelect.value = "";
-  populateTaskAssignees(false);
+  openModal();
+  updateTaskModalTitle();
   loadAvailableTeams();
 }
 function closeModal() { modal.classList.add("hidden"); }
 
 if ($("taskTeam")) $("taskTeam").addEventListener("change", function () {
+  if (!taskFormTeamId) updateTaskModalTitle();
   populateTaskAssignees(false);
 });
 if ($("manageBtn")) $("manageBtn").addEventListener("click", function () { openTaskForm(); });
@@ -596,9 +627,11 @@ $("taskForm").addEventListener("submit", function (event) {
   const assigneeId = selectedAssignee && selectedAssignee.dataset.userId || "";
   $("taskTitleError").textContent = title ? "" : "Please enter a task title.";
   $("taskTeamError").textContent = team ? "" : "Choose a project you belong to.";
-  $("taskAssigneeError").textContent = assigneeEmail ? "" : "Please choose a team member.";
+  $("taskAssigneeError").textContent = assigneeEmail && selectedAssignee && !selectedAssignee.disabled
+    ? ""
+    : "Please choose a team member.";
   $("taskDueError").textContent = due ? "" : "Please choose a due date.";
-  if (!title || !team || !assigneeEmail || !due) return;
+  if (!title || !team || !assigneeEmail || !selectedAssignee || selectedAssignee.disabled || !due) return;
 
   tasks.push({
     id: Date.now(),
@@ -615,6 +648,8 @@ $("taskForm").addEventListener("submit", function (event) {
   addActivity(currentUser + " added " + title, teamId);
   save();
   $("taskForm").reset();
+  taskFormTeamId = "";
+  populateTaskProjects("", false);
   $("taskPriority").value = "Medium";
   $("taskDue").value = toInput(new Date());
   $("taskDueTime").value = "23:59";
@@ -635,7 +670,34 @@ function toast(text) {
 
 // ---------- Sidebar / user ----------
 $("userName").textContent = currentUser || "User";
-$("userAvatar").textContent = (currentUser || "?").trim().charAt(0).toUpperCase();
+
+function updateSidebarAvatar() {
+  const avatar = $("userAvatar");
+  const email = normalizeEmail(getSessionValue("currentEmail"));
+  const key = email ? "avatar:" + email : "";
+  const legacyKey = "avatar:" + String(currentUser || "").trim();
+  let picture = key ? localStorage.getItem(key) : "";
+  if (!picture && key && localStorage.getItem(legacyKey)) {
+    picture = localStorage.getItem(legacyKey);
+    localStorage.setItem(key, picture);
+    localStorage.removeItem(legacyKey);
+  }
+  avatar.textContent = picture ? "" : (currentUser || "?").trim().charAt(0).toUpperCase();
+  avatar.style.backgroundImage = picture ? "url(" + picture + ")" : "";
+  avatar.style.backgroundSize = "cover";
+  avatar.style.backgroundPosition = "center";
+  avatar.style.color = picture ? "transparent" : "";
+}
+
+updateSidebarAvatar();
+window.addEventListener("storage", function (event) {
+  if (event.key && event.key.indexOf("avatar:") === 0) updateSidebarAvatar();
+});
+window.addEventListener("team-task-board:avatar-change", function (event) {
+  if (!event.detail || normalizeEmail(event.detail.email) === normalizeEmail(getSessionValue("currentEmail"))) {
+    updateSidebarAvatar();
+  }
+});
 
 document.querySelectorAll(".nav-item").forEach(function (item) {
   item.addEventListener("click", closeMenu);
@@ -721,8 +783,10 @@ function checkDeadlineReminders() {
 }
 
 $("logoutBtn").addEventListener("click", function () {
-  localStorage.removeItem("currentUser");
-  localStorage.removeItem("currentEmail");
+  ["token", "currentUser", "currentEmail", "userId", "userRole"].forEach(function (key) {
+    sessionStorage.removeItem(key);
+    localStorage.removeItem(key);
+  });
   window.location.href = "Login.html";
 });
 
@@ -803,8 +867,8 @@ function getMembers() {
 }
 
 function isAssignedToCurrentUser(task) {
-  const email = normalizeEmail(localStorage.getItem("currentEmail"));
-  const userId = String(localStorage.getItem("userId") || "");
+  const email = normalizeEmail(getSessionValue("currentEmail"));
+  const userId = String(getSessionValue("userId") || "");
   if (email && (
     normalizeEmail(task.assigneeEmail) === email ||
     normalizeEmail(task.assigneeId) === email ||
@@ -815,7 +879,7 @@ function isAssignedToCurrentUser(task) {
 }
 
 function isProjectOwner(teamId) {
-  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const email = normalizeEmail(getSessionValue("currentEmail"));
   const team = getVisibleTeams().find(function (item) { return item.id === String(teamId); });
   return Boolean(email && team && team.ownerEmail === email);
 }
@@ -854,7 +918,9 @@ window.TeamTaskBoard = {
     return getVisibleTeams().some(function (team) { return team.id === String(teamId); });
   },
   currentUser: function () { return currentUser; },
-  currentEmail: function () { return localStorage.getItem("currentEmail") || ""; },
+  currentEmail: function () { return getSessionValue("currentEmail"); },
+  currentToken: function () { return getSessionValue("token"); },
+  currentUserId: function () { return getSessionValue("userId"); },
   addActivity: addActivity,
   save: save,
   deleteTask: function (id) {

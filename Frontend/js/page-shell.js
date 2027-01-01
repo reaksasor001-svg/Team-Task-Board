@@ -74,7 +74,7 @@
   modal.setAttribute("role", "dialog");
   modal.setAttribute("aria-modal", "true");
   modal.setAttribute("aria-labelledby", "modalTitle");
-  modal.innerHTML = '<div class="modal-box"><div class="modal-head"><h2 id="modalTitle">Manage Tasks</h2><button type="button" class="icon-btn" id="closeModal" aria-label="Close">×</button></div><form id="taskForm" novalidate><label for="taskTitle">Task title</label><input type="text" id="taskTitle" placeholder="e.g. Final Slide Deck Copy" maxlength="80"><small class="error" id="taskTitleError"></small><div class="task-project-field"><label for="taskTeam">Project</label><select id="taskTeam" required><option value="">Choose a project</option></select><small class="error" id="taskTeamError"></small></div><div class="two"><div><label for="taskAssignee">Assigned to</label><select id="taskAssignee" required><option value="">Choose a member</option></select><small class="error" id="taskAssigneeError"></small></div><div><label for="taskDue">Due date</label><input type="date" id="taskDue"><small class="error" id="taskDueError"></small></div><div><label for="taskDueTime">Due time</label><input type="time" id="taskDueTime" value="23:59"></div></div><div class="two"><div><label for="taskPriority">Priority</label><select id="taskPriority"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Low">Low</option></select></div><div><label for="taskStatus">Status</label><select id="taskStatus"><option value="todo">To Do</option><option value="progress">In Progress</option><option value="review">Review</option><option value="done">Done</option></select></div></div><button type="submit" class="primary full">Add Task</button></form><h3 class="sub">My tasks</h3><ul class="task-rows" id="taskRows"></ul></div>';
+  modal.innerHTML = '<div class="modal-box"><div class="modal-head"><h2 id="modalTitle">Add Task</h2><button type="button" class="icon-btn" id="closeModal" aria-label="Close">×</button></div><form id="taskForm" novalidate><label for="taskTitle">Task title</label><input type="text" id="taskTitle" placeholder="e.g. Final Slide Deck Copy" maxlength="80"><small class="error" id="taskTitleError"></small><div class="task-project-field"><label for="taskTeam">Project</label><select id="taskTeam" required><option value="">Choose a project</option></select><small class="error" id="taskTeamError"></small></div><div class="two"><div><label for="taskAssignee">Assigned to</label><select id="taskAssignee" required disabled><option value="">Choose a project first</option></select><small class="error" id="taskAssigneeError"></small></div><div><label for="taskDue">Due date</label><input type="date" id="taskDue"><small class="error" id="taskDueError"></small></div><div><label for="taskDueTime">Due time</label><input type="time" id="taskDueTime" value="23:59"></div></div><div class="two"><div><label for="taskPriority">Priority</label><select id="taskPriority"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Low">Low</option></select></div><div><label for="taskStatus">Status</label><select id="taskStatus"><option value="todo">To Do</option><option value="progress">In Progress</option><option value="review">Review</option><option value="done">Done</option></select></div></div><button type="submit" class="primary full">Add Task</button></form><h3 class="sub">My tasks</h3><ul class="task-rows" id="taskRows"></ul></div>';
   document.body.appendChild(modal);
 
   const toast = shellElement("div", "toast hidden");
@@ -95,15 +95,36 @@
   avatar.title = "Change profile picture";
   avatar.addEventListener("click", function () { input.click(); });
 
-  // each account gets its own picture
+  function currentEmail() {
+    return String(sessionStorage.getItem("currentEmail") || localStorage.getItem("currentEmail") || "")
+      .trim()
+      .toLowerCase();
+  }
+
   function storageKey() {
-    return "avatar:" + userName.textContent.trim();
+    const email = currentEmail();
+    return email ? "avatar:" + email : "";
+  }
+
+  function migrateLegacyAvatar() {
+    const key = storageKey();
+    const name = userName.textContent.trim();
+    if (!key || !name || localStorage.getItem(key)) return;
+
+    const legacyKey = "avatar:" + name;
+    const image = localStorage.getItem(legacyKey);
+    if (!image) return;
+    localStorage.setItem(key, image);
+    localStorage.removeItem(legacyKey);
   }
 
   function showAvatar() {
-    const image = localStorage.getItem(storageKey());
+    migrateLegacyAvatar();
+    const key = storageKey();
+    const image = key ? localStorage.getItem(key) : "";
     avatar.style.backgroundImage = image ? "url(" + image + ")" : "";
     avatar.style.backgroundSize = "cover";
+    avatar.style.backgroundPosition = "center";
     avatar.style.color = image ? "transparent" : ""; // hide the letter
   }
 
@@ -121,15 +142,24 @@
         (img.width - side) / 2, (img.height - side) / 2, side, side,
         0, 0, 200, 200);
 
-      localStorage.setItem(storageKey(), canvas.toDataURL("image/jpeg", 0.8));
+      const key = storageKey();
+      if (!key) return;
+      const email = currentEmail();
+      localStorage.setItem(key, canvas.toDataURL("image/jpeg", 0.8));
       URL.revokeObjectURL(img.src);
       input.value = "";
       showAvatar();
+      window.dispatchEvent(new CustomEvent("team-task-board:avatar-change", {
+        detail: { email: email }
+      }));
     };
     img.src = URL.createObjectURL(file);
   });
 
   // reload the picture when the user's name is filled in
   new MutationObserver(showAvatar).observe(userName, { childList: true });
+  window.addEventListener("storage", function (event) {
+    if (event.key === storageKey()) showAvatar();
+  });
   showAvatar();
 })();

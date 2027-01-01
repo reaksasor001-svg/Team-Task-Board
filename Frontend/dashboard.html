@@ -192,7 +192,7 @@
   <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-box">
       <div class="modal-head">
-        <h2 id="modalTitle">Manage Tasks</h2>
+        <h2 id="modalTitle">Add Task</h2>
         <button type="button" class="icon-btn" id="closeModal" aria-label="Close">
           <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -214,8 +214,8 @@
         <div class="two">
           <div>
             <label for="taskAssignee">Assigned to</label>
-            <select id="taskAssignee" required>
-              <option value="">Choose a member</option>
+            <select id="taskAssignee" required disabled>
+              <option value="">Choose a project first</option>
             </select>
             <small class="error" id="taskAssigneeError"></small>
           </div>
