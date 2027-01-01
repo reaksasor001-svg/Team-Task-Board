@@ -6,7 +6,7 @@
     ["messages", "messages.html", "Messages", '<path d="M4 5h16v11H9l-5 4z"/>'],
     ["calendar", "calendar.html", "Calendar", '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
     ["reports", "reports.html", "Reports", '<path d="M5 20V10M12 20V4M19 20v-7"/>'],
-    ["settings", "settings.html", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>']
+    ["settings", "settings.html", "Settings", '<path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58-1.92-3.32-2.39.96c-.5-.38-1.05-.69-1.65-.94L14.78 3h-3.56l-.42 3.18c-.6.25-1.15.56-1.65.94l-2.39-.96-1.92 3.32 2.03 1.58c-.05.31-.09.64-.09.94s.02.63.07.94l-2.03 1.58 1.92 3.32 2.39-.96c.5.38 1.05.69 1.65.94l.42 3.18h3.56l.42-3.18c.6-.25 1.15-.56 1.65-.94l2.39.96 1.92-3.32-2.03-1.58Z"/><circle cx="13" cy="12" r="3"/>']
   ];
 
   function shellElement(tag, className, text) {
