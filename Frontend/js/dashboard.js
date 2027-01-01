@@ -1,11 +1,20 @@
-const currentUser = localStorage.getItem("currentUser");
+function getSessionValue(key) {
+  const sessionValue = sessionStorage.getItem(key);
+  if (sessionValue) return sessionValue;
+  const legacyValue = localStorage.getItem(key);
+  if (legacyValue) sessionStorage.setItem(key, legacyValue);
+  return legacyValue || "";
+}
+
+["currentUser", "currentEmail", "token", "userId", "userRole"].forEach(getSessionValue);
+let currentUser = getSessionValue("currentUser");
 
 // Not logged in: go back to the login page
 if (!currentUser) {
   window.location.href = "Login.html";
 }
 
-const userKey = localStorage.getItem("currentEmail") || currentUser || "guest";
+const userKey = getSessionValue("currentEmail") || currentUser || "guest";
 const TASKS_KEY = "tasks_" + userKey;
 const SHARED_TASKS_KEY = "teamTaskBoard.tasks.v1";
 const ACTIVITY_KEY = "activity_" + userKey;
@@ -24,7 +33,7 @@ async function apiRequest(endpoint, options = {}) {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + localStorage.getItem("token"),
+      Authorization: "Bearer " + getSessionValue("token"),
       ...options.headers
     }
   });
@@ -47,23 +56,14 @@ async function loadAvailableTeams() {
     const select = $("taskTeam");
 
     if (select) {
-      const selectedTeamId = taskFormTeamId || select.value;
-      select.innerHTML = '<option value="">Choose a team</option>';
-
-      getVisibleTeams().forEach(function (team) {
-        const option = document.createElement("option");
-        option.value = team.id;
-        option.textContent = team.name;
-        select.appendChild(option);
-      });
-      select.value = selectedTeamId;
-      populateTaskAssignees(true);
+      populateTaskProjects(taskFormTeamId || select.value, true);
     }
 
-    console.log("TEAMS FROM MONGODB:", availableTeams);
     if (currentPage === "tasks") {
       renderPage(currentPage);
       renderTaskRows(startOfDay(new Date()));
+    } else if (currentPage === "messages") {
+      renderPage(currentPage);
     }
   } catch (error) {
     console.error("Could not load teams:", error);
@@ -112,7 +112,7 @@ function getTaskTeams() {
     const id = String(team.id || "");
     if (!id || teams.some(function (item) { return item.id === id; })) return;
     const memberEmails = (team.memberEmails || []).map(normalizeEmail).filter(Boolean);
-    const email = normalizeEmail(localStorage.getItem("currentEmail"));
+    const email = normalizeEmail(getSessionValue("currentEmail"));
     if (normalizeEmail(team.ownerEmail) !== email && memberEmails.indexOf(email) === -1) return;
     teams.push({
       id: id,
@@ -127,11 +127,41 @@ function getTaskTeams() {
 }
 
 function getVisibleTeams() {
-  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const email = normalizeEmail(getSessionValue("currentEmail"));
   if (!email) return [];
   return getTaskTeams().filter(function (team) {
     return team.ownerEmail === email || team.memberEmails.indexOf(email) !== -1;
   });
+}
+
+function updateTaskModalTitle() {
+  const title = $("modalTitle");
+  const projectId = String($("taskTeam") && $("taskTeam").value || "");
+  const team = getVisibleTeams().find(function (item) { return item.id === projectId; });
+  if (title) title.textContent = team ? "Add task to " + team.name : "Add Task";
+}
+
+function populateTaskProjects(selectedTeamId, preserveAssignee) {
+  const projectSelect = $("taskTeam");
+  if (!projectSelect) return;
+
+  const selectedId = String(selectedTeamId || "");
+  projectSelect.textContent = "";
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Choose a project";
+  projectSelect.appendChild(placeholder);
+
+  getVisibleTeams().forEach(function (team) {
+    const option = document.createElement("option");
+    option.value = team.id;
+    option.textContent = team.name;
+    projectSelect.appendChild(option);
+  });
+  projectSelect.value = selectedId;
+  projectSelect.disabled = Boolean(taskFormTeamId && projectSelect.value);
+  updateTaskModalTitle();
+  populateTaskAssignees(preserveAssignee);
 }
 
 function populateTaskAssignees(preserveSelection) {
@@ -143,11 +173,12 @@ function populateTaskAssignees(preserveSelection) {
   assigneeSelect.textContent = "";
   const placeholder = document.createElement("option");
   placeholder.value = "";
-  placeholder.textContent = "Choose a member";
+  placeholder.textContent = projectSelect.value ? "Choose a member" : "Choose a project first";
   assigneeSelect.appendChild(placeholder);
 
   const projectId = String(projectSelect.value || "");
   const team = getVisibleTeams().find(function (item) { return item.id === projectId; });
+  assigneeSelect.disabled = !team;
   if (!team) return;
 
   const users = getStoredList("users");
@@ -189,7 +220,7 @@ function populateTaskAssignees(preserveSelection) {
   team.memberEmails.forEach(function (email) { addMember(usersByEmail[email], email); });
 
   invitations.forEach(function (invitation) {
-    if (String(invitation.teamId) !== team.id || invitation.status !== "pending") return;
+    if (String(invitation.teamId || "") !== team.id || invitation.status !== "pending") return;
     const email = normalizeEmail(invitation.email);
     const user = usersByEmail[email] || {};
     if (!email) return;
@@ -199,7 +230,9 @@ function populateTaskAssignees(preserveSelection) {
   candidates.forEach(function (member) {
     const option = document.createElement("option");
     option.value = member.email;
-    option.textContent = member.name + " (" + member.email + ")" + (member.pending ? " - pending" : "");
+    option.textContent = member.pending
+      ? member.email + " - pending"
+      : member.name + " (" + member.email + ")";
     option.disabled = member.pending;
     option.dataset.name = member.name;
     option.dataset.email = member.email;
@@ -258,8 +291,117 @@ function save() {
 }
 save();
 
+function readArrayForProfileUpdate(key) {
+  const stored = localStorage.getItem(key);
+  if (!stored) return [];
+  const value = JSON.parse(stored);
+  if (!Array.isArray(value)) {
+    throw new TypeError("Expected a list in local storage: " + key);
+  }
+  return value;
+}
+
+function updateAccountProfile(nextName, nextPicture, updatePicture) {
+  const email = normalizeEmail(getSessionValue("currentEmail"));
+  const userId = String(getSessionValue("userId") || "");
+  const oldName = currentUser;
+  if (!email) throw new Error("The signed-in account email is unavailable.");
+  if (!nextName) throw new Error("Enter a name to continue.");
+
+  const writes = Object.create(null);
+  const users = readArrayForProfileUpdate("users");
+  let account = users.find(function (user) {
+    return normalizeEmail(user.email) === email;
+  });
+  if (!account) {
+    account = { id: userId, name: nextName, email: email };
+    users.push(account);
+  } else {
+    account.name = nextName;
+    account.email = email;
+    if (userId && !account.id && !account._id) account.id = userId;
+  }
+  writes.users = JSON.stringify(users);
+
+  function updateTaskNames(list) {
+    let changed = false;
+    list.forEach(function (task) {
+      if (!task || typeof task !== "object") return;
+      const assignedByEmail = normalizeEmail(task.assigneeEmail) === email ||
+        normalizeEmail(task.assigneeId) === email;
+      const assignedById = userId && String(task.assigneeId || "") === userId;
+      if ((assignedByEmail || assignedById) && task.assignee !== nextName) {
+        task.assignee = nextName;
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  const taskKeys = [SHARED_TASKS_KEY, TASKS_KEY];
+  Array.from(new Set(taskKeys)).forEach(function (key) {
+    const list = readArrayForProfileUpdate(key);
+    if (updateTaskNames(list)) writes[key] = JSON.stringify(list);
+  });
+  updateTaskNames(tasks);
+
+  const activityKeys = [];
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (key && key.indexOf("activity_") === 0) activityKeys.push(key);
+  }
+  if (activityKeys.indexOf(ACTIVITY_KEY) === -1) activityKeys.push(ACTIVITY_KEY);
+  activityKeys.forEach(function (key) {
+    const list = readArrayForProfileUpdate(key);
+    let changed = false;
+    list.forEach(function (item) {
+      if (!item || normalizeEmail(item.actorEmail) !== email || typeof item.text !== "string") return;
+      if (oldName && item.text.indexOf(oldName) === 0 &&
+          (item.text.length === oldName.length || /\s/.test(item.text.charAt(oldName.length)))) {
+        item.text = nextName + item.text.slice(oldName.length);
+        changed = true;
+      }
+    });
+    if (changed) writes[key] = JSON.stringify(list);
+    if (key === ACTIVITY_KEY) activity = list;
+  });
+
+  const messagesKey = "teamTaskBoard.messages.v1";
+  const messages = readArrayForProfileUpdate(messagesKey);
+  let messagesChanged = false;
+  messages.forEach(function (message) {
+    if (message && normalizeEmail(message.senderEmail) === email && message.sender !== nextName) {
+      message.sender = nextName;
+      messagesChanged = true;
+    }
+  });
+  if (messagesChanged) writes[messagesKey] = JSON.stringify(messages);
+
+  Object.keys(writes).forEach(function (key) {
+    localStorage.setItem(key, writes[key]);
+  });
+  if (updatePicture) {
+    const avatarKey = "avatar:" + email;
+    if (nextPicture) localStorage.setItem(avatarKey, nextPicture);
+    else localStorage.removeItem(avatarKey);
+  }
+
+  currentUser = nextName;
+  sessionStorage.setItem("currentUser", nextName);
+  $("userName").textContent = nextName;
+  updateSidebarAvatar();
+  window.dispatchEvent(new CustomEvent("team-task-board:profile-change", {
+    detail: { email: email, name: nextName }
+  }));
+  if (updatePicture) {
+    window.dispatchEvent(new CustomEvent("team-task-board:avatar-change", {
+      detail: { email: email }
+    }));
+  }
+}
+
 function getVisibleTasks() {
-  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const email = normalizeEmail(getSessionValue("currentEmail"));
   if (!email) return [];
 
   const teamsById = Object.create(null);
@@ -334,13 +476,13 @@ function addActivity(text, teamId) {
     text: text,
     time: Date.now(),
     teamId: teamId ? String(teamId) : "",
-    actorEmail: normalizeEmail(localStorage.getItem("currentEmail"))
+    actorEmail: normalizeEmail(getSessionValue("currentEmail"))
   });
   activity = activity.slice(0, 20);
 }
 
 function getVisibleActivity() {
-  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const email = normalizeEmail(getSessionValue("currentEmail"));
   const visibleTeamIds = Object.create(null);
   getVisibleTeams().forEach(function (team) { visibleTeamIds[team.id] = true; });
   return activity.filter(function (item) {
@@ -538,14 +680,14 @@ function addTeamSelector() {
   if (!form || $("taskTeam")) return;
 
   const group = el("div", "form-group");
-  const label = el("label", "", "Select Team");
+  const label = el("label", "", "Project");
   label.htmlFor = "taskTeam";
 
   const select = el("select");
   select.id = "taskTeam";
   select.required = true;
 
-  select.appendChild(el("option", "", "Choose a team"));
+  select.appendChild(el("option", "", "Choose a project"));
   select.options[0].value = "";
 
   group.appendChild(label);
@@ -562,20 +704,18 @@ function openModal(dueDate) {
 }
 function openTaskForm(teamId) {
   taskFormTeamId = teamId ? String(teamId) : "";
-  openModal();
   const teamSelect = $("taskTeam");
   const assigneeSelect = $("taskAssignee");
-  if (teamSelect) {
-    teamSelect.disabled = Boolean(taskFormTeamId);
-    teamSelect.value = taskFormTeamId;
-  }
+  if (teamSelect) populateTaskProjects(taskFormTeamId, false);
   if (assigneeSelect) assigneeSelect.value = "";
-  populateTaskAssignees(false);
+  openModal();
+  updateTaskModalTitle();
   loadAvailableTeams();
 }
 function closeModal() { modal.classList.add("hidden"); }
 
 if ($("taskTeam")) $("taskTeam").addEventListener("change", function () {
+  if (!taskFormTeamId) updateTaskModalTitle();
   populateTaskAssignees(false);
 });
 if ($("manageBtn")) $("manageBtn").addEventListener("click", function () { openTaskForm(); });
@@ -583,12 +723,12 @@ if ($("closeModal")) $("closeModal").addEventListener("click", closeModal);
 modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
 
-
 $("taskForm").addEventListener("submit", async function (event) {
   event.preventDefault();
 
   const title = $("taskTitle").value.trim();
   const due = $("taskDue").value;
+  const dueTime = $("taskDueTime").value || "23:59";
   const teamId = $("taskTeam").value;
 
   const team = getVisibleTeams().find(function (item) {
@@ -596,18 +736,35 @@ $("taskForm").addEventListener("submit", async function (event) {
   });
 
   const assigneeSelect = $("taskAssignee");
-  const selectedAssignee = assigneeSelect.options[assigneeSelect.selectedIndex];
+  const selectedAssignee =
+    assigneeSelect.options[assigneeSelect.selectedIndex];
 
   const assigneeEmail = normalizeEmail(assigneeSelect.value);
-  const assigneeName = selectedAssignee && selectedAssignee.dataset.name || "";
-  const assigneeId = selectedAssignee && selectedAssignee.dataset.userId || "";
+  const assigneeName = selectedAssignee?.dataset.name || "";
+  const assigneeId = selectedAssignee?.dataset.userId || "";
+
+  const priority = $("taskPriority").value;
+  const selectedStatus = $("taskStatus").value;
 
   $("taskTitleError").textContent = title ? "" : "Please enter a task title.";
   $("taskTeamError").textContent = team ? "" : "Choose a project you belong to.";
-  $("taskAssigneeError").textContent = assigneeEmail ? "" : "Please choose a team member.";
+  $("taskAssigneeError").textContent =
+    assigneeEmail && selectedAssignee && !selectedAssignee.disabled && assigneeId
+      ? ""
+      : "Please choose a team member.";
   $("taskDueError").textContent = due ? "" : "Please choose a due date.";
 
-  if (!title || !team || !assigneeEmail || !due) return;
+  if (
+    !title ||
+    !team ||
+    !assigneeEmail ||
+    !selectedAssignee ||
+    selectedAssignee.disabled ||
+    !assigneeId ||
+    !due
+  ) {
+    return;
+  }
 
   try {
     const result = await apiRequest("/tasks", {
@@ -615,13 +772,12 @@ $("taskForm").addEventListener("submit", async function (event) {
       body: JSON.stringify({
         title: title,
         description: "",
-        status: $("taskStatus").value === "done"
+        status: selectedStatus === "done"
           ? "Done"
-          : $("taskStatus").value === "progress" ||
-            $("taskStatus").value === "review"
+          : selectedStatus === "progress" || selectedStatus === "review"
             ? "In Progress"
             : "Todo",
-        priority: $("taskPriority").value,
+        priority: priority,
         assignee: assigneeId,
         dueDate: due,
         team: teamId
@@ -630,15 +786,19 @@ $("taskForm").addEventListener("submit", async function (event) {
 
     const savedTask = result.task;
 
+    if (!savedTask || !savedTask._id) {
+      throw new Error("The server did not return the saved task.");
+    }
+
     tasks.push({
       id: savedTask._id,
       title: savedTask.title,
-      teamId: String(savedTask.team._id || savedTask.team),
-      assignee: savedTask.assignee ? savedTask.assignee.name : assigneeName,
-      assigneeId: savedTask.assignee ? savedTask.assignee._id : assigneeId,
-      assigneeEmail: savedTask.assignee ? savedTask.assignee.email : assigneeEmail,
+      teamId: String(savedTask.team?._id || savedTask.team),
+      assignee: savedTask.assignee?.name || assigneeName,
+      assigneeId: savedTask.assignee?._id || assigneeId,
+      assigneeEmail: savedTask.assignee?.email || assigneeEmail,
       due: due,
-      dueTime: $("taskDueTime").value || "23:59",
+      dueTime: dueTime,
       priority: savedTask.priority,
       status: savedTask.status === "Done"
         ? "done"
@@ -651,6 +811,8 @@ $("taskForm").addEventListener("submit", async function (event) {
     save();
 
     $("taskForm").reset();
+    taskFormTeamId = "";
+    populateTaskProjects("", false);
     $("taskPriority").value = "Medium";
     $("taskDue").value = toInput(new Date());
     $("taskDueTime").value = "23:59";
@@ -678,7 +840,228 @@ function toast(text) {
 
 // ---------- Sidebar / user ----------
 $("userName").textContent = currentUser || "User";
-$("userAvatar").textContent = (currentUser || "?").trim().charAt(0).toUpperCase();
+
+function updateSidebarAvatar() {
+  const avatar = $("userAvatar");
+  const email = normalizeEmail(getSessionValue("currentEmail"));
+  const key = email ? "avatar:" + email : "";
+  const legacyKey = "avatar:" + String(currentUser || "").trim();
+  let picture = key ? localStorage.getItem(key) : "";
+  if (!picture && key && localStorage.getItem(legacyKey)) {
+    picture = localStorage.getItem(legacyKey);
+    localStorage.setItem(key, picture);
+    localStorage.removeItem(legacyKey);
+  }
+  avatar.textContent = picture ? "" : (currentUser || "?").trim().charAt(0).toUpperCase();
+  avatar.style.backgroundImage = picture ? "url(" + picture + ")" : "";
+  avatar.style.backgroundSize = "cover";
+  avatar.style.backgroundPosition = "center";
+  avatar.style.color = picture ? "transparent" : "";
+}
+
+updateSidebarAvatar();
+window.addEventListener("storage", function (event) {
+  if (event.key && event.key.indexOf("avatar:") === 0) updateSidebarAvatar();
+});
+window.addEventListener("team-task-board:avatar-change", function (event) {
+  if (!event.detail || normalizeEmail(event.detail.email) === normalizeEmail(getSessionValue("currentEmail"))) {
+    updateSidebarAvatar();
+  }
+});
+
+const profileModal = el("div", "modal profile-editor-modal hidden");
+profileModal.id = "profileEditorModal";
+profileModal.setAttribute("role", "dialog");
+profileModal.setAttribute("aria-modal", "true");
+profileModal.setAttribute("aria-labelledby", "profileEditorTitle");
+const profileBox = el("div", "modal-box profile-editor-box");
+const profileHead = el("div", "modal-head");
+profileHead.appendChild(el("h2", "", "Edit Profile"));
+profileHead.lastChild.id = "profileEditorTitle";
+const closeProfileButton = el("button", "icon-btn", "×");
+closeProfileButton.type = "button";
+closeProfileButton.setAttribute("aria-label", "Close");
+profileHead.appendChild(closeProfileButton);
+profileBox.appendChild(profileHead);
+
+const profileForm = el("form", "profile-editor-form");
+const profilePictureRow = el("div", "profile-picture-row");
+const profilePreview = el("div", "profile-avatar-preview");
+profilePreview.setAttribute("aria-hidden", "true");
+const profilePictureActions = el("div", "profile-picture-actions");
+const pictureInput = el("input");
+pictureInput.type = "file";
+pictureInput.accept = "image/*";
+pictureInput.hidden = true;
+pictureInput.id = "profilePictureInput";
+const uploadPictureButton = el("button", "profile-secondary-button", "Upload picture");
+uploadPictureButton.type = "button";
+const removePictureButton = el("button", "profile-secondary-button", "Remove picture");
+removePictureButton.type = "button";
+profilePictureActions.appendChild(uploadPictureButton);
+profilePictureActions.appendChild(removePictureButton);
+profilePictureActions.appendChild(pictureInput);
+profilePictureRow.appendChild(profilePreview);
+profilePictureRow.appendChild(profilePictureActions);
+profileForm.appendChild(profilePictureRow);
+
+function profileField(labelText, id, type) {
+  const field = el("div", "profile-editor-field");
+  const label = el("label", "", labelText);
+  label.htmlFor = id;
+  const input = el("input");
+  input.id = id;
+  input.type = type || "text";
+  field.appendChild(label);
+  field.appendChild(input);
+  profileForm.appendChild(field);
+  return input;
+}
+
+const profileNameInput = profileField("Name", "profileEditorName");
+const profileEmailInput = profileField("Email", "profileEditorEmail", "email");
+profileEmailInput.readOnly = true;
+profileEmailInput.setAttribute("aria-readonly", "true");
+
+const passwordSection = el("section", "profile-password-section");
+passwordSection.appendChild(el("h3", "", "Change password"));
+passwordSection.appendChild(el("p", "profile-password-note",
+  "Password changes are unavailable in frontend-only mode. Your password is not stored on this device."));
+function disabledPasswordField(labelText, id) {
+  const field = el("div", "profile-editor-field");
+  const label = el("label", "", labelText);
+  label.htmlFor = id;
+  const input = el("input");
+  input.id = id;
+  input.type = "password";
+  input.disabled = true;
+  input.autocomplete = "off";
+  field.appendChild(label);
+  field.appendChild(input);
+  passwordSection.appendChild(field);
+}
+disabledPasswordField("Current password", "profileCurrentPassword");
+disabledPasswordField("New password", "profileNewPassword");
+disabledPasswordField("Confirm new password", "profileConfirmPassword");
+profileForm.appendChild(passwordSection);
+
+const profileMessage = el("p", "profile-editor-message");
+profileMessage.setAttribute("role", "status");
+profileForm.appendChild(profileMessage);
+const profileActions = el("div", "profile-editor-actions");
+const cancelProfileButton = el("button", "profile-secondary-button profile-editor-cancel", "Cancel");
+cancelProfileButton.type = "button";
+const saveProfileButton = el("button", "primary", "Save");
+saveProfileButton.type = "submit";
+profileActions.appendChild(cancelProfileButton);
+profileActions.appendChild(saveProfileButton);
+profileForm.appendChild(profileActions);
+profileBox.appendChild(profileForm);
+profileModal.appendChild(profileBox);
+document.body.appendChild(profileModal);
+
+let draftPicture = "";
+function drawProfilePreview() {
+  profilePreview.textContent = draftPicture ? "" :
+    (profileNameInput.value.trim().charAt(0).toUpperCase() || "?");
+  profilePreview.style.backgroundImage = draftPicture ? "url(" + draftPicture + ")" : "";
+  profilePreview.classList.toggle("has-picture", Boolean(draftPicture));
+}
+
+function openProfileEditor() {
+  const email = normalizeEmail(getSessionValue("currentEmail"));
+  profileNameInput.value = currentUser || "";
+  profileEmailInput.value = email;
+  draftPicture = email ? localStorage.getItem("avatar:" + email) || "" : "";
+  pictureInput.value = "";
+  profileMessage.textContent = "";
+  drawProfilePreview();
+  profileModal.classList.remove("hidden");
+  profileNameInput.focus();
+}
+
+function closeProfileEditor() {
+  profileModal.classList.add("hidden");
+  profileForm.reset();
+  pictureInput.value = "";
+  draftPicture = "";
+}
+
+const editProfileButton = $("editProfileBtn");
+if (editProfileButton) editProfileButton.addEventListener("click", openProfileEditor);
+closeProfileButton.addEventListener("click", closeProfileEditor);
+cancelProfileButton.addEventListener("click", closeProfileEditor);
+profileModal.addEventListener("click", function (event) {
+  if (event.target === profileModal) closeProfileEditor();
+});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && !profileModal.classList.contains("hidden")) {
+    closeProfileEditor();
+  }
+});
+profileNameInput.addEventListener("input", drawProfilePreview);
+uploadPictureButton.addEventListener("click", function () { pictureInput.click(); });
+removePictureButton.addEventListener("click", function () {
+  draftPicture = "";
+  drawProfilePreview();
+});
+pictureInput.addEventListener("change", function () {
+  const file = pictureInput.files && pictureInput.files[0];
+  if (!file) return;
+  if (!file.type || file.type.indexOf("image/") !== 0) {
+    profileMessage.textContent = "Choose an image file.";
+    pictureInput.value = "";
+    return;
+  }
+
+  const imageUrl = URL.createObjectURL(file);
+  const image = new Image();
+  image.onerror = function () {
+    URL.revokeObjectURL(imageUrl);
+    profileMessage.textContent = "The selected picture could not be loaded.";
+    pictureInput.value = "";
+  };
+  image.onload = function () {
+    try {
+      const side = Math.min(image.width, image.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 200;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Picture processing is unavailable.");
+      context.drawImage(image,
+        (image.width - side) / 2, (image.height - side) / 2, side, side,
+        0, 0, 200, 200);
+      draftPicture = canvas.toDataURL("image/jpeg", 0.8);
+      drawProfilePreview();
+      profileMessage.textContent = "";
+    } catch (error) {
+      profileMessage.textContent = error.message || "The selected picture could not be processed.";
+    } finally {
+      URL.revokeObjectURL(imageUrl);
+      pictureInput.value = "";
+    }
+  };
+  image.src = imageUrl;
+});
+profileForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+  const nextName = profileNameInput.value.trim();
+  if (!nextName) {
+    profileMessage.textContent = "Enter a name to continue.";
+    profileNameInput.focus();
+    return;
+  }
+
+  try {
+    updateAccountProfile(nextName, draftPicture, true);
+    closeProfileEditor();
+    refreshVisiblePage();
+    toast("Profile updated");
+  } catch (error) {
+    console.error("Could not update profile:", error);
+    profileMessage.textContent = "Could not update profile: " + error.message;
+  }
+});
 
 document.querySelectorAll(".nav-item").forEach(function (item) {
   item.addEventListener("click", closeMenu);
@@ -764,8 +1147,10 @@ function checkDeadlineReminders() {
 }
 
 $("logoutBtn").addEventListener("click", function () {
-  localStorage.removeItem("currentUser");
-  localStorage.removeItem("currentEmail");
+  ["token", "currentUser", "currentEmail", "userId", "userRole"].forEach(function (key) {
+    sessionStorage.removeItem(key);
+    localStorage.removeItem(key);
+  });
   window.location.href = "Login.html";
 });
 
@@ -792,7 +1177,7 @@ function pageHeader(title, description, teamId) {
     messages: '<path d="M4 5h16v11H9l-5 4z"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     reports: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
-    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
+    settings: '<path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58-1.92-3.32-2.39.96c-.5-.38-1.05-.69-1.65-.94L14.78 3h-3.56l-.42 3.18c-.6.25-1.15.56-1.65.94l-2.39-.96-1.92 3.32 2.03 1.58c-.05.31-.09.64-.09.94s.02.63.07.94l-2.03 1.58 1.92 3.32 2.39-.96c.5.38 1.05.69 1.65.94l.42 3.18h3.56l.42-3.18c.6-.25 1.15-.56 1.65-.94l2.39.96 1.92-3.32-2.03-1.58Z"/><circle cx="13" cy="12" r="3"/>'
   };
   pageIcon.setAttribute("viewBox", "0 0 24 24");
   pageIcon.setAttribute("aria-hidden", "true");
@@ -846,8 +1231,8 @@ function getMembers() {
 }
 
 function isAssignedToCurrentUser(task) {
-  const email = normalizeEmail(localStorage.getItem("currentEmail"));
-  const userId = String(localStorage.getItem("userId") || "");
+  const email = normalizeEmail(getSessionValue("currentEmail"));
+  const userId = String(getSessionValue("userId") || "");
   if (email && (
     normalizeEmail(task.assigneeEmail) === email ||
     normalizeEmail(task.assigneeId) === email ||
@@ -858,7 +1243,7 @@ function isAssignedToCurrentUser(task) {
 }
 
 function isProjectOwner(teamId) {
-  const email = normalizeEmail(localStorage.getItem("currentEmail"));
+  const email = normalizeEmail(getSessionValue("currentEmail"));
   const team = getVisibleTeams().find(function (item) { return item.id === String(teamId); });
   return Boolean(email && team && team.ownerEmail === email);
 }
@@ -897,7 +1282,16 @@ window.TeamTaskBoard = {
     return getVisibleTeams().some(function (team) { return team.id === String(teamId); });
   },
   currentUser: function () { return currentUser; },
-  currentEmail: function () { return localStorage.getItem("currentEmail") || ""; },
+  setCurrentUser: function (name, email) {
+    const currentEmail = normalizeEmail(getSessionValue("currentEmail"));
+    if (email && normalizeEmail(email) !== currentEmail) {
+      throw new Error("Email addresses cannot be changed here.");
+    }
+    updateAccountProfile(String(name || "").trim(), null, false);
+  },
+  currentEmail: function () { return getSessionValue("currentEmail"); },
+  currentToken: function () { return getSessionValue("token"); },
+  currentUserId: function () { return getSessionValue("userId"); },
   addActivity: addActivity,
   save: save,
   deleteTask: function (id) {

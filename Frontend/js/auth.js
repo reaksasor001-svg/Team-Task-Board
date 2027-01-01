@@ -61,11 +61,14 @@ function rememberUser(user) {
 function saveAuthentication(data) {
   const user = data.user;
   rememberUser(user);
-  localStorage.setItem("token", data.token);
-  localStorage.setItem("currentUser", user.name);
-  localStorage.setItem("currentEmail", user.email);
-  localStorage.setItem("userId", user.id || user._id || "");
-  localStorage.setItem("userRole", user.role || "");
+  sessionStorage.setItem("token", data.token);
+  sessionStorage.setItem("currentUser", user.name);
+  sessionStorage.setItem("currentEmail", user.email);
+  sessionStorage.setItem("userId", user.id || user._id || "");
+  sessionStorage.setItem("userRole", user.role || "");
+  ["token", "currentUser", "currentEmail", "userId", "userRole"].forEach(function (key) {
+    localStorage.removeItem(key);
+  });
 }
 
 // Remove errors while typing

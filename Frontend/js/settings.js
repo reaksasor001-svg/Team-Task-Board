@@ -14,7 +14,9 @@
     } catch (e) {
       users = [];
     }
-    const account = users.find(function (user) { return user.email === currentEmail; }) || {};
+    const account = users.find(function (user) {
+      return String(user.email || "").trim().toLowerCase() === currentEmail;
+    }) || {};
     const teams = [];
     try {
       const savedTeams = JSON.parse(localStorage.getItem("teamTaskBoard.teams.v1") || "[]");
@@ -36,7 +38,7 @@
     const profilePanel = el("section", "settings-panel profile-panel");
     const profileHeader = el("div", "settings-profile-header");
     const identity = el("div", "settings-profile-copy");
-    identity.appendChild(el("h2", "", profile.fullName || account.name || currentName));
+    identity.appendChild(el("h2", "", account.name || profile.fullName || currentName));
     identity.appendChild(el("p", "settings-profile-team", ownedTeam ? "Team Leader · " + ownedTeam.name : "Team Member"));
     profileHeader.appendChild(identity);
     profilePanel.appendChild(profileHeader);
@@ -57,8 +59,10 @@
       return input;
     }
 
-    const fullName = addField("Full Name", "settingsFullName", profile.fullName || account.name || currentName);
-    const email = addField("University Email", "settingsEmail", profile.email || account.email || currentEmail, "email");
+    const fullName = addField("Full Name", "settingsFullName", account.name || profile.fullName || currentName);
+    const email = addField("University Email", "settingsEmail", account.email || currentEmail, "email");
+    email.readOnly = true;
+    email.setAttribute("aria-readonly", "true");
     const major = addField("Major & Year", "settingsMajor", profile.major || "Computer Science-Junior");
     const role = addField("Team Role", "settingsRole", profile.role || (ownedTeam ? "Team Leader" : "Team Member"));
 
@@ -74,38 +78,30 @@
     profileForm.addEventListener("submit", function (event) {
       event.preventDefault();
       const nextName = fullName.value.trim();
-      const nextEmail = email.value.trim().toLowerCase();
       if (!nextName) {
         profileMessage.textContent = "Enter a full name.";
         return;
       }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
-        profileMessage.textContent = "Enter a valid university email.";
-        return;
-      }
-      const duplicate = users.some(function (user) {
-        return user.email === nextEmail && user.email !== currentEmail;
-      });
-      if (duplicate) {
-        profileMessage.textContent = "This email is already used by another account.";
+      const nextEmail = email.value.trim().toLowerCase();
+      if (nextEmail !== currentEmail) {
+        profileMessage.textContent = "Email addresses cannot be changed here.";
         return;
       }
 
-      localStorage.setItem(profileKey, JSON.stringify({
-        fullName: nextName,
-        email: nextEmail,
-        major: major.value.trim(),
-        role: role.value.trim()
-      }));
-      const user = users.find(function (item) { return item.email === currentEmail; });
-      if (user) {
-        user.name = nextName;
-        user.email = nextEmail;
-        localStorage.setItem("users", JSON.stringify(users));
+      try {
+        app.setCurrentUser(nextName, nextEmail);
+        localStorage.setItem(profileKey, JSON.stringify({
+          fullName: nextName,
+          email: currentEmail,
+          major: major.value.trim(),
+          role: role.value.trim()
+        }));
+        identity.querySelector("h2").textContent = nextName;
+        profileMessage.textContent = "Profile updated.";
+      } catch (error) {
+        console.error("Could not update profile:", error);
+        profileMessage.textContent = "Could not update profile: " + error.message;
       }
-      app.setCurrentUser(nextName, nextEmail);
-      identity.querySelector("h2").textContent = nextName;
-      profileMessage.textContent = "Profile saved.";
     });
 
     profilePanel.appendChild(profileForm);
@@ -113,13 +109,14 @@
 
     const securityPanel = el("section", "settings-panel security-panel");
     securityPanel.appendChild(el("h2", "settings-panel-title", "Account & Security"));
-    securityPanel.appendChild(el("p", "settings-panel-description", "Update your password to keep your team workspace secure."));
+    securityPanel.appendChild(el("p", "settings-panel-description", "Password changes require backend support and are unavailable in frontend-only mode."));
 
     const securityForm = el("form", "settings-security-form");
     const currentPassword = el("input");
     currentPassword.type = "password";
     currentPassword.placeholder = "********";
     currentPassword.id = "settingsCurrentPassword";
+    currentPassword.disabled = true;
     const currentField = el("div", "settings-field");
     const currentLabel = el("label", "", "Current Password");
     currentLabel.htmlFor = currentPassword.id;
@@ -136,6 +133,7 @@
       input.id = id;
       input.type = "password";
       input.placeholder = placeholder;
+      input.disabled = true;
       field.appendChild(label);
       field.appendChild(input);
       passwordRow.appendChild(field);
@@ -147,38 +145,18 @@
 
     const securityMessage = el("p", "settings-form-message");
     securityMessage.setAttribute("role", "status");
+    securityMessage.textContent = "Password changes are unavailable in frontend-only mode. Your password is not stored on this device.";
     securityForm.appendChild(securityMessage);
     const securityActions = el("div", "settings-form-actions");
     const updatePassword = el("button", "primary settings-save-button", "Update Password");
     updatePassword.type = "submit";
+    updatePassword.disabled = true;
     securityActions.appendChild(updatePassword);
     securityForm.appendChild(securityActions);
 
     securityForm.addEventListener("submit", function (event) {
       event.preventDefault();
-      const user = users.find(function (item) { return item.email === currentEmail; });
-      if (!user) {
-        securityMessage.textContent = "No local account was found.";
-        return;
-      }
-      if (currentPassword.value !== user.password) {
-        securityMessage.textContent = "Current password is incorrect.";
-        return;
-      }
-      if (newPassword.value.length < 8) {
-        securityMessage.textContent = "New password needs at least 8 characters.";
-        return;
-      }
-      if (newPassword.value !== confirmPassword.value) {
-        securityMessage.textContent = "Passwords do not match.";
-        return;
-      }
-      user.password = newPassword.value;
-      localStorage.setItem("users", JSON.stringify(users));
-      currentPassword.value = "";
-      newPassword.value = "";
-      confirmPassword.value = "";
-      securityMessage.textContent = "Password updated.";
+      securityMessage.textContent = "Password changes are unavailable in frontend-only mode.";
     });
 
     securityPanel.appendChild(securityForm);

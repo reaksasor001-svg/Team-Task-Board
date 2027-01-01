@@ -4,6 +4,9 @@
   const teamsKey = "teamTaskBoard.teams.v1";
   const invitationsKey = "teamTaskBoard.invitations.v1";
   let storageListenerAdded = false;
+  let teamRefreshPromise = null;
+  let forceTeamRefreshQueued = false;
+  let teamRefreshStarted = false;
   const API_URL = "http://3.25.99.27:5000/api";
 
   async function apiRequest(endpoint, options = {}) {
@@ -11,7 +14,7 @@
       ...options,
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Bearer " + localStorage.getItem("token"),
+        Authorization: "Bearer " + app.currentToken(),
         ...options.headers
       }
     });
@@ -285,7 +288,7 @@
   function renderMembersPage(root) {
     root.appendChild(app.helpers.pageHeader("Team Members", "Manage your team, invite classmates, and balance workloads."));
 
-    const email = (localStorage.getItem("currentEmail") || "").trim().toLowerCase();
+    const email = app.currentEmail().trim().toLowerCase();
     const currentUser = app.currentUser() || "User";
     const teams = readList(teamsKey);
     const invitations = readList(invitationsKey);
@@ -477,7 +480,7 @@
       codeArea.appendChild(copyButton);
       footer.appendChild(codeArea);
       const chatLink = el("a", "team-chat-link", "Group Chat");
-      chatLink.href = "Messages.html?team=" + encodeURIComponent(team.id);
+      chatLink.href = "messages.html?team=" + encodeURIComponent(team.id);
       chatLink.addEventListener("click", function (event) { event.stopPropagation(); });
       footer.appendChild(chatLink);
       const openTasks = el("button", "team-open-tasks", "Open Tasks");
@@ -517,7 +520,7 @@
         memberMap.set(name.toLowerCase(), {
           name: name,
           email: name === currentUser ? email : "",
-          id: name === currentUser ? localStorage.getItem("userId") || "" : "",
+          id: name === currentUser ? app.currentUserId() : "",
           role: name === currentUser ? "You" : "Task assignee"
         });
       }

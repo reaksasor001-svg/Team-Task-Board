@@ -47,17 +47,19 @@
           Reports
         </a>
         <a href="settings.html" class="nav-item" data-page="settings">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+          <svg class="icon" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58-1.92-3.32-2.39.96c-.5-.38-1.05-.69-1.65-.94L14.78 3h-3.56l-.42 3.18c-.6.25-1.15.56-1.65.94l-2.39-.96-1.92 3.32 2.03 1.58c-.05.31-.09.64-.09.94s.02.63.07.94l-2.03 1.58 1.92 3.32 2.39-.96c.5.38 1.05.69 1.65.94l.42 3.18h3.56l.42-3.18c.6-.25 1.15-.56 1.65-.94l2.39.96 1.92-3.32-2.03-1.58Z"/><circle cx="13" cy="12" r="3"/></svg>
           Settings
         </a>
       </nav>
 
       <div class="user-card">
-        <div class="avatar" id="userAvatar">?</div>
-        <div class="user-info">
-          <strong id="userName">User</strong>
-          <span>Team Member</span>
-        </div>
+        <button type="button" class="user-profile-trigger" id="editProfileBtn" aria-haspopup="dialog" aria-label="Edit profile">
+          <div class="avatar" id="userAvatar">?</div>
+          <div class="user-info">
+            <strong id="userName">User</strong>
+            <span>Team Member</span>
+          </div>
+        </button>
         <button type="button" class="logout" id="logoutBtn" title="Log out" aria-label="Log out">
           <svg class="icon" viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 8l4 4-4 4M20 12H9"/></svg>
         </button>
@@ -192,7 +194,7 @@
   <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-box">
       <div class="modal-head">
-        <h2 id="modalTitle">Manage Tasks</h2>
+        <h2 id="modalTitle">Add Task</h2>
         <button type="button" class="icon-btn" id="closeModal" aria-label="Close">
           <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -214,8 +216,8 @@
         <div class="two">
           <div>
             <label for="taskAssignee">Assigned to</label>
-            <select id="taskAssignee" required>
-              <option value="">Choose a member</option>
+            <select id="taskAssignee" required disabled>
+              <option value="">Choose a project first</option>
             </select>
             <small class="error" id="taskAssigneeError"></small>
           </div>

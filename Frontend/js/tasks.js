@@ -144,9 +144,7 @@
         tasks.forEach(function (task) {
           const card = el("article", "task-card");
           card.appendChild(el("h4", "task-card-title", task.title));
-          if (!projectScoped) {
-            card.appendChild(el("p", "task-card-project", app.getTeamName(task.teamId)));
-          }
+          card.appendChild(el("p", "task-card-project", app.getTeamName(task.teamId)));
 
           const assignee = el("p", "task-card-assignee");
           assignee.appendChild(el("span", "task-card-label", "Assigned to"));
