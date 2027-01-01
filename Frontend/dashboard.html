@@ -53,11 +53,13 @@
       </nav>
 
       <div class="user-card">
-        <div class="avatar" id="userAvatar">?</div>
-        <div class="user-info">
-          <strong id="userName">User</strong>
-          <span>Team Member</span>
-        </div>
+        <button type="button" class="user-profile-trigger" id="editProfileBtn" aria-haspopup="dialog" aria-label="Edit profile">
+          <div class="avatar" id="userAvatar">?</div>
+          <div class="user-info">
+            <strong id="userName">User</strong>
+            <span>Team Member</span>
+          </div>
+        </button>
         <button type="button" class="logout" id="logoutBtn" title="Log out" aria-label="Log out">
           <svg class="icon" viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 8l4 4-4 4M20 12H9"/></svg>
         </button>

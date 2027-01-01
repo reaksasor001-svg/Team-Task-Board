@@ -263,6 +263,9 @@
       window.addEventListener("team-task-board:avatar-change", function () {
         if (activeTab === "chat" && refreshActiveChat) refreshActiveChat();
       });
+      window.addEventListener("team-task-board:profile-change", function () {
+        if (activeTab === "chat" && refreshActiveChat) refreshActiveChat();
+      });
       storageListenerAdded = true;
     }
   }

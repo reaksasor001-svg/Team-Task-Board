@@ -46,11 +46,17 @@
   sidebar.appendChild(nav);
 
   const userCard = shellElement("div", "user-card");
-  userCard.appendChild(shellElement("div", "avatar", "?")).id = "userAvatar";
+  const profileTrigger = shellElement("button", "user-profile-trigger");
+  profileTrigger.type = "button";
+  profileTrigger.id = "editProfileBtn";
+  profileTrigger.setAttribute("aria-haspopup", "dialog");
+  profileTrigger.setAttribute("aria-label", "Edit profile");
+  profileTrigger.appendChild(shellElement("div", "avatar", "?")).id = "userAvatar";
   const userInfo = shellElement("div", "user-info");
   userInfo.appendChild(shellElement("strong", "", "User")).id = "userName";
   userInfo.appendChild(shellElement("span", "", "Team Member"));
-  userCard.appendChild(userInfo);
+  profileTrigger.appendChild(userInfo);
+  userCard.appendChild(profileTrigger);
   const logout = shellElement("button", "logout");
   logout.type = "button";
   logout.id = "logoutBtn";
@@ -80,86 +86,4 @@
   const toast = shellElement("div", "toast hidden");
   toast.id = "toast";
   document.body.appendChild(toast);
-})();
-
-// Profile picture: click the avatar to upload
-(function () {
-  const avatar = document.getElementById("userAvatar");
-  const userName = document.getElementById("userName");
-
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = "image/*";
-
-  avatar.style.cursor = "pointer";
-  avatar.title = "Change profile picture";
-  avatar.addEventListener("click", function () { input.click(); });
-
-  function currentEmail() {
-    return String(sessionStorage.getItem("currentEmail") || localStorage.getItem("currentEmail") || "")
-      .trim()
-      .toLowerCase();
-  }
-
-  function storageKey() {
-    const email = currentEmail();
-    return email ? "avatar:" + email : "";
-  }
-
-  function migrateLegacyAvatar() {
-    const key = storageKey();
-    const name = userName.textContent.trim();
-    if (!key || !name || localStorage.getItem(key)) return;
-
-    const legacyKey = "avatar:" + name;
-    const image = localStorage.getItem(legacyKey);
-    if (!image) return;
-    localStorage.setItem(key, image);
-    localStorage.removeItem(legacyKey);
-  }
-
-  function showAvatar() {
-    migrateLegacyAvatar();
-    const key = storageKey();
-    const image = key ? localStorage.getItem(key) : "";
-    avatar.style.backgroundImage = image ? "url(" + image + ")" : "";
-    avatar.style.backgroundSize = "cover";
-    avatar.style.backgroundPosition = "center";
-    avatar.style.color = image ? "transparent" : ""; // hide the letter
-  }
-
-  input.addEventListener("change", function () {
-    const file = input.files[0];
-    if (!file) return;
-
-    const img = new Image();
-    img.onload = function () {
-      // crop to a square and make it small
-      const side = Math.min(img.width, img.height);
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 200;
-      canvas.getContext("2d").drawImage(img,
-        (img.width - side) / 2, (img.height - side) / 2, side, side,
-        0, 0, 200, 200);
-
-      const key = storageKey();
-      if (!key) return;
-      const email = currentEmail();
-      localStorage.setItem(key, canvas.toDataURL("image/jpeg", 0.8));
-      URL.revokeObjectURL(img.src);
-      input.value = "";
-      showAvatar();
-      window.dispatchEvent(new CustomEvent("team-task-board:avatar-change", {
-        detail: { email: email }
-      }));
-    };
-    img.src = URL.createObjectURL(file);
-  });
-
-  // reload the picture when the user's name is filled in
-  new MutationObserver(showAvatar).observe(userName, { childList: true });
-  window.addEventListener("storage", function (event) {
-    if (event.key === storageKey()) showAvatar();
-  });
-  showAvatar();
 })();
