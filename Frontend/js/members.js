@@ -7,7 +7,7 @@
   let teamRefreshPromise = null;
   let forceTeamRefreshQueued = false;
   let teamRefreshStarted = false;
-  const API_URL = "http://123.108.252.178:5000/api";
+  const API_URL = "http://3.25.99.27:5000/api";
 
   async function apiRequest(endpoint, options = {}) {
     const response = await fetch(`${API_URL}${endpoint}`, {
