@@ -47,7 +47,7 @@
 
         try {
           const response = await fetch(
-            "http://3.25.99.27:5000/api/teams/" + encodeURIComponent(team.id),
+            "http://123.108.252.178:5000/api/teams/" + encodeURIComponent(team.id),
             {
               method: "DELETE",
               headers: {
