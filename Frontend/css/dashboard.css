@@ -1,5 +1,22 @@
 /* Dashboard page - loaded after style.css */
 
+/* Sidebar/menu text stays larger and uses menu-specific font weights. */
+html body [class].sidebar,
+html body [class].sidebar * {
+  font-size: 16px !important;
+}
+
+html body [class].sidebar .nav-item,
+html body [class].sidebar .side-brand strong,
+html body [class].sidebar .user-info strong {
+  font-weight: 600 !important;
+}
+
+html body [class].sidebar .user-card,
+html body [class].sidebar .user-card * {
+  font-size: 14px !important;
+}
+
 :root {
   --purple: var(--primary);
   --purple-dark: var(--primary-hover);

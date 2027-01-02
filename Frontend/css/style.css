@@ -9,18 +9,18 @@
 body,
 body * {
   font-family: "Poppins", sans-serif !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
   font-weight: 400 !important;
 }
 
 body.login-page,
 body.login-page *:not(svg):not(svg *) {
-  font-size: 16px !important;
+  font-size: 14px !important;
 }
 
 body.login-page input::placeholder {
   font-family: "Poppins", sans-serif !important;
-  font-size: 16px !important;
+  font-size: 14px !important;
 }
 
 body h1 {
@@ -99,7 +99,7 @@ body {
   justify-content: center;
   padding: 32px 16px;
   font-family: "Poppins", sans-serif;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   background: var(--bg-main);
   color: var(--text-primary);
@@ -252,3 +252,14 @@ a:hover { text-decoration: underline; }
 .switch a { margin-left: 6px; }
 
 .hidden { display: none; }
+
+/* Keep all text consistently sized across every app page. */
+html body,
+html body *,
+html body [class],
+html body [class] *,
+html body [id],
+html body [id] *,
+html body *::placeholder {
+  font-size: 14px !important;
+}
