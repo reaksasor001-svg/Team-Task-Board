@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
 
 * {
   margin: 0;
@@ -8,13 +8,22 @@
 
 body,
 body * {
-  font-family: "Inter", "Kantumruy Pro", Arial, sans-serif !important;
-  font-size: 16px !important;
+  font-family: "Poppins", sans-serif !important;
+  font-size: 12px !important;
   font-weight: 400 !important;
 }
 
+body.login-page,
+body.login-page *:not(svg):not(svg *) {
+  font-size: 16px !important;
+}
+
+body.login-page input::placeholder {
+  font-family: "Poppins", sans-serif !important;
+  font-size: 16px !important;
+}
+
 body h1 {
-  font-size: 28px !important;
   font-weight: 700 !important;
 }
 
@@ -23,7 +32,6 @@ body h3,
 body h4,
 body h5,
 body h6 {
-  font-size: 20px !important;
   font-weight: 600 !important;
 }
 
@@ -42,12 +50,10 @@ body .calendar-task,
 body .data-table th,
 body .tag,
 body .pill {
-  font-size: 14px !important;
   font-weight: 400 !important;
 }
 
 body label {
-  font-size: 16px !important;
   font-weight: 500 !important;
 }
 
@@ -56,7 +62,6 @@ body strong {
 }
 
 body .stat-num {
-  font-size: 32px !important;
   font-weight: 700 !important;
 }
 
@@ -65,20 +70,6 @@ body .data-table th,
 body .calendar-day-name,
 body .calendar-legend {
   font-weight: 500 !important;
-}
-
-body .calendar-controls > strong {
-  font-size: 20px !important;
-  font-weight: 600 !important;
-}
-
-body button,
-body input,
-body select,
-body textarea {
-  font-family: "Inter", "Kantumruy Pro", Arial, sans-serif !important;
-  font-size: 16px !important;
-  font-weight: 400 !important;
 }
 
 :root {
@@ -107,8 +98,8 @@ body {
   align-items: center;
   justify-content: center;
   padding: 32px 16px;
-  font-family: "Inter", "Kantumruy Pro", Arial, sans-serif;
-  font-size: 16px;
+  font-family: "Poppins", sans-serif;
+  font-size: 12px;
   font-weight: 400;
   background: var(--bg-main);
   color: var(--text-primary);
