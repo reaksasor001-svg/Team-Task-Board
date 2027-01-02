@@ -25,14 +25,14 @@ body[data-page="settings"] .settings-right {
 
 .settings-profile-copy h2,
 .settings-panel-title {
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.35;
 }
 
 .settings-profile-team {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 16px;
 }
 
 .settings-profile-form,
@@ -50,7 +50,7 @@ body[data-page="settings"] .settings-right {
 }
 
 .settings-field label {
-  font-size: 10px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -63,7 +63,7 @@ body[data-page="settings"] .settings-right {
   background: #fff;
   color: var(--text);
   font: inherit;
-  font-size: 11px;
+  font-size: 16px;
   box-sizing: border-box;
 }
 
@@ -81,7 +81,7 @@ body[data-page="settings"] .settings-right {
   min-height: 14px;
   margin: 0;
   color: var(--purple);
-  font-size: 10px;
+  font-size: 16px;
 }
 
 .settings-form-actions {
@@ -93,7 +93,7 @@ body[data-page="settings"] .settings-right {
   min-height: 34px;
   padding: 7px 14px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 16px;
 }
 
 .security-panel {
@@ -106,7 +106,7 @@ body[data-page="settings"] .settings-right {
 
 .settings-panel-description {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 16px;
   line-height: 1.45;
 }
 
@@ -152,14 +152,14 @@ body[data-page="settings"] .settings-right {
 }
 
 .settings-notification-copy h3 {
-  font-size: 11px;
+  font-size: 16px;
   line-height: 1.35;
 }
 
 .settings-notification-copy p {
   margin-top: 4px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 16px;
   line-height: 1.45;
 }
 

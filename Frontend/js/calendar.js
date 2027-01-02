@@ -4,6 +4,15 @@
   let selectedDate = new Date();
   let calendarMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
 
+  function taskStatusClass(task) {
+    if (task.status === "done") return "complete";
+    if (app.helpers.isOverdue(task)) return "late";
+    const due = app.helpers.parseDate(task.due);
+    const days = Math.ceil((due - new Date()) / 86400000);
+    if (days <= 3) return "due-soon";
+    return "progress";
+  }
+
   function renderCalendarPage(root) {
     root.textContent = "";
     const header = app.helpers.pageHeader(
@@ -28,10 +37,6 @@
     const layout = el("div", "calendar-layout");
     const panel = app.helpers.pagePanel("", "calendar-panel");
     const controls = el("div", "calendar-controls");
-    const previous = el("button", "calendar-nav", "‹");
-    previous.type = "button";
-    previous.setAttribute("aria-label", "Previous month");
-    const monthLabel = el("strong", "", calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" }));
     const today = el("button", "calendar-today", "Today");
     today.type = "button";
     today.addEventListener("click", function () {
@@ -40,23 +45,24 @@
       calendarMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
       app.refreshPage();
     });
+    const previous = el("button", "calendar-nav", "‹");
+    previous.type = "button";
+    previous.setAttribute("aria-label", "Previous month");
     const next = el("button", "calendar-nav", "›");
     next.type = "button";
     next.setAttribute("aria-label", "Next month");
-    controls.appendChild(previous);
-    controls.appendChild(monthLabel);
+    const weekLabel = el("span", "calendar-week", "W" + weekNumber(selectedDate));
+    weekLabel.setAttribute("aria-label", "Week " + weekNumber(selectedDate));
+    const monthLabel = el("strong", "", calendarMonth.toLocaleDateString("en-US", { month: "short", year: "numeric" }));
     controls.appendChild(today);
+    controls.appendChild(previous);
     controls.appendChild(next);
+    controls.appendChild(weekLabel);
+    controls.appendChild(monthLabel);
     panel.appendChild(controls);
     const grid = el("div", "calendar-grid");
     ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(function (day) {
-      const dayElement = el("div", "calendar-day-name", day);
-
-      if (day === "Sun") {
-        dayElement.style.color = "#ef4444";
-      }else{
-        dayElement.style.color="blue"
-      }
+      const dayElement = el("div", "calendar-day-name" + (day === "Sun" || day === "Sat" ? " weekend" : ""), day);
 
       grid.appendChild(dayElement);
     });
@@ -70,22 +76,18 @@
       const cell = el("button", "calendar-cell" +
         (date.getMonth() === calendarMonth.getMonth() ? "" : " outside") +
         (key === todayKey ? " today" : "") +
-        (key === selectedKey ? " selected" : ""));
+        (key === selectedKey ? " selected" : "") +
+        (date.getDay() === 0 || date.getDay() === 6 ? " weekend" : ""));
       cell.type = "button";
+      cell.style.setProperty("--cell-index", index % 7);
+      cell.setAttribute("aria-pressed", key === selectedKey ? "true" : "false");
       const dateNumber = el("span", "calendar-date", String(date.getDate()));
-
-      if (date.getDay() === 0) {
-        dateNumber.style.color = "#ef4444";
-      }else{
-        dateNumber.style.color ="blue"
-      }
 
       cell.appendChild(dateNumber);
 
       cell.setAttribute("aria-label", "Select " + date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }));
       app.getTasks().filter(function (task) { return task.due === key; }).slice(0, 3).forEach(function (task) {
-        const statusClass = task.status === "done" ? "complete" : app.helpers.isOverdue(task) ? "late" : "";
-        cell.appendChild(el("span", "calendar-task " + statusClass, task.title));
+        cell.appendChild(el("span", "calendar-task " + taskStatusClass(task), task.title));
       });
       cell.addEventListener("click", function () {
         selectedDate = date;

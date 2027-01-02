@@ -1,7 +1,95 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+body,
+body * {
+  font-family: "Poppins", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+
+body.login-page,
+body.login-page *:not(svg):not(svg *) {
+  font-size: 14px !important;
+}
+
+body.login-page input::placeholder {
+  font-family: "Poppins", sans-serif !important;
+  font-size: 14px !important;
+}
+
+body h1 {
+  font-weight: 700 !important;
+}
+
+body h2,
+body h3,
+body h4,
+body h5,
+body h6 {
+  font-weight: 600 !important;
+}
+
+body small,
+body .small-text,
+body .error,
+body .settings-note,
+body .days-pill,
+body .side-brand span,
+body .user-info span,
+body .stat-label,
+body .bar-label,
+body .member-stats,
+body .calendar-day-name,
+body .calendar-task,
+body .data-table th,
+body .tag,
+body .pill {
+  font-weight: 400 !important;
+}
+
+body label {
+  font-weight: 500 !important;
+}
+
+body strong {
+  font-weight: 600 !important;
+}
+
+body .stat-num {
+  font-weight: 700 !important;
+}
+
+body .stat-label,
+body .data-table th,
+body .calendar-day-name,
+body .calendar-legend {
+  font-weight: 500 !important;
+}
+
+:root {
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --sidebar-bg: #FFFFFF;
+  --sidebar-text: #CBD5E1;
+  --sidebar-secondary: #DBEAFE;
+  --sidebar-active: #2563EB;
+  --bg-main: #F3F6F8;
+  --bg-card: #FFFFFF;
+  --bg-soft: #E2E8F0;
+  --card-border: #E2E8F0;
+  --text-primary: #1E293B;
+  --text-secondary: #64748B;
+  --border-color: #E2E8F0;
+  --success: var(--primary);
+  --progress: var(--blue-accent);
+  --warning: var(--blue-light);
+  --danger: var(--primary-hover);
 }
 
 body {
@@ -10,9 +98,11 @@ body {
   align-items: center;
   justify-content: center;
   padding: 32px 16px;
-  font-family: "Segoe UI", Arial, sans-serif;
-  background: #f9f6ff;
-  color: #1f1a2e;
+  font-family: "Poppins", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  background: var(--bg-main);
+  color: var(--text-primary);
 }
 
 .container { width: 100%; max-width: 420px; }
@@ -27,31 +117,31 @@ body {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #5200b3;
+  background: var(--primary);
   color: #fff;
 }
 
 .logo .icon { width: 28px; height: 28px; }
-.brand h1 { font-size: 22px; }
-.brand p { margin-top: 6px; font-size: 13px; color: #6b6478; }
+.brand h1 { font-size: 16px; }
+.brand p { margin-top: 6px; font-size: 16px; color: var(--text-secondary); }
 
 /* Card */
 .card {
-  background: #fff;
-  border: 1px solid #e3d9f5;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 14px;
   padding: 30px;
-  box-shadow: 0 6px 20px rgba(82, 0, 179, 0.05);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
-.card h2 { font-size: 19px; }
-.intro { margin: 8px 0 20px; font-size: 14px; color: #6b6478; }
+.card h2 { font-size: 16px; }
+.intro { margin: 8px 0 20px; font-size: 16px; color: var(--text-secondary); }
 
 /* Form */
 form > label {
   display: block;
   margin-bottom: 6px;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -60,14 +150,14 @@ form > label {
   align-items: center;
   gap: 10px;
   padding: 0 12px;
-  border: 1px solid #ddd0f2;
+  border: 1px solid var(--border-color);
   border-radius: 10px;
-  background: #f5eefd;
-  color: #5d5570;
+  background: var(--bg-main);
+  color: var(--text-secondary);
 }
 
-.field:focus-within { border-color: #5200b3; }
-.field.invalid { border-color: #c62828; }
+.field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12); }
+.field.invalid { border-color: var(--danger); }
 
 .field input {
   flex: 1;
@@ -77,8 +167,8 @@ form > label {
   outline: none;
   background: transparent;
   font: inherit;
-  font-size: 14px;
-  color: #1f1a2e;
+  font-size: 16px;
+  color: var(--text-primary);
 }
 
 .icon {
@@ -100,14 +190,14 @@ form > label {
   cursor: pointer;
 }
 
-.toggle.active { color: #5200b3; }
+.toggle.active { color: var(--primary); }
 
 .error {
   display: block;
   min-height: 18px;
   margin: 3px 0 6px;
-  font-size: 12px;
-  color: #c62828;
+  font-size: 16px;
+  color: var(--danger);
 }
 
 .row {
@@ -115,13 +205,13 @@ form > label {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .remember { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.remember input { accent-color: #5200b3; width: 15px; height: 15px; }
+.remember input { accent-color: var(--primary); width: 15px; height: 15px; }
 
-a { color: #5200b3; font-weight: 600; text-decoration: none; }
+a { color: var(--primary); font-weight: 600; text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 .btn {
@@ -130,35 +220,46 @@ a:hover { text-decoration: underline; }
   padding: 13px;
   border: none;
   border-radius: 10px;
-  background: #5200b3;
+  background: var(--primary);
   color: #fff;
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 
-.btn:hover { background: #3f008a; }
+.btn:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22); }
 
 .message {
   margin-top: 10px;
   text-align: center;
-  font-size: 13px;
-  color: #2e7d32;
+  font-size: 16px;
+  color: var(--success);
 }
 
-.message.fail { color: #c62828; }
+.message.fail { color: var(--danger); }
 
 .switch {
   margin-top: 22px;
   padding-top: 18px;
-  border-top: 1px solid #e3d9f5;
+  border-top: 1px solid var(--border-color);
   text-align: center;
-  font-size: 13px;
-  color: #6b6478;
+  font-size: 16px;
+  color: var(--text-secondary);
 }
 
 .switch a { margin-left: 6px; }
 
 .hidden { display: none; }
+
+/* Keep all text consistently sized across every app page. */
+html body,
+html body *,
+html body [class],
+html body [class] *,
+html body [id],
+html body [id] *,
+html body *::placeholder {
+  font-size: 14px !important;
+}

@@ -4,7 +4,29 @@
   const teamsKey = "teamTaskBoard.teams.v1";
   const invitationsKey = "teamTaskBoard.invitations.v1";
   let storageListenerAdded = false;
+  let teamRefreshPromise = null;
+  let forceTeamRefreshQueued = false;
+  let teamRefreshStarted = false;
+  const API_URL = "http://3.25.99.27:5000/api";
 
+  async function apiRequest(endpoint, options = {}) {
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + app.currentToken(),
+        ...options.headers
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "API request failed");
+    }
+
+    return data;
+  }
   function readList(key) {
     const value = JSON.parse(localStorage.getItem(key) || "[]");
     if (!Array.isArray(value)) throw new TypeError("Expected a list in local storage: " + key);
@@ -13,6 +35,70 @@
 
   function writeList(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function mergeTeamResponse(teamResponse, savedTeams) {
+    if (!Array.isArray(teamResponse)) throw new TypeError("Expected the teams API to return a list.");
+    const teams = [];
+    teamResponse.forEach(function (team) {
+      const teamId = String(team._id || team.id || "");
+      if (!teamId) return;
+      const savedTeam = savedTeams.find(function (item) { return String(item.id) === teamId; });
+      const memberEmails = [];
+      (team.members || []).forEach(function (member) {
+        const memberEmail = String(member.email || "").trim().toLowerCase();
+        if (memberEmail && memberEmails.indexOf(memberEmail) === -1) memberEmails.push(memberEmail);
+      });
+      (savedTeam && savedTeam.memberEmails || []).forEach(function (memberEmail) {
+        const normalizedEmail = String(memberEmail).trim().toLowerCase();
+        if (normalizedEmail && memberEmails.indexOf(normalizedEmail) === -1) memberEmails.push(normalizedEmail);
+      });
+      teams.push({
+        id: teamId,
+        name: team.name || (savedTeam && savedTeam.name) || "Team",
+        description: team.description || (savedTeam && savedTeam.description) || "",
+        ownerEmail: String(team.createdBy && team.createdBy.email || (savedTeam && savedTeam.ownerEmail) || "").trim().toLowerCase(),
+        memberEmails: memberEmails,
+        createdAt: team.createdAt || (savedTeam && savedTeam.createdAt),
+        code: team.code || (savedTeam && savedTeam.code) || makeInviteCode(savedTeams.concat(teams))
+      });
+    });
+    savedTeams.forEach(function (team) {
+      if (!teams.some(function (item) { return String(item.id) === String(team.id); })) {
+        teams.push(team);
+      }
+    });
+    return teams;
+  }
+
+  function refreshTeamsInBackground(root, force) {
+    if (teamRefreshPromise) {
+      if (force) forceTeamRefreshQueued = true;
+      return;
+    }
+    if (teamRefreshStarted && !force) return;
+    teamRefreshStarted = true;
+
+    teamRefreshPromise = apiRequest("/teams").then(function (teamResponse) {
+      const savedTeams = readList(teamsKey);
+      const refreshedTeams = mergeTeamResponse(teamResponse, savedTeams);
+      if (JSON.stringify(savedTeams) === JSON.stringify(refreshedTeams)) return;
+
+      writeList(teamsKey, refreshedTeams);
+      if (root.isConnected && document.body.dataset.page === "members") {
+        root.textContent = "";
+        renderMembersPage(root);
+      }
+    }).catch(function (error) {
+      teamRefreshStarted = false;
+      console.error("Could not refresh team list in the background:", error);
+    }).then(function () {
+      teamRefreshPromise = null;
+      if (forceTeamRefreshQueued) {
+        forceTeamRefreshQueued = false;
+        refreshTeamsInBackground(root, true);
+      }
+    });
   }
 
   function makeId() {
@@ -58,10 +144,92 @@
     fields.forEach(function (field) {
       const fieldGroup = el("div", "member-field");
       const label = el("label", "", field.label);
-      label.htmlFor = field.name;
+      label.htmlFor = field.userPicker ? field.name + "Search" : field.name;
       fieldGroup.appendChild(label);
       let control;
-      if (field.options) {
+      if (field.userPicker) {
+        control = el("input");
+        control.type = "hidden";
+        control.name = field.name;
+        control.id = field.name;
+        control.required = field.required !== false;
+        fieldGroup.appendChild(control);
+
+        const search = el("input");
+        search.type = "search";
+        search.id = field.name + "Search";
+        search.placeholder = field.placeholder || "Search by name or email";
+        search.setAttribute("aria-label", field.searchLabel || field.label);
+        search.setAttribute("aria-controls", field.name + "Matches");
+        search.setAttribute("aria-autocomplete", "list");
+        fieldGroup.appendChild(search);
+
+        const matches = el("div", "member-email-matches");
+        matches.id = field.name + "Matches";
+        matches.setAttribute("role", "listbox");
+        matches.hidden = true;
+        fieldGroup.appendChild(matches);
+
+        function drawUserOptions(showList) {
+          matches.textContent = "";
+          const teamSelected = !field.dependsOn || Boolean(form.elements[field.dependsOn].value);
+          search.disabled = !teamSelected;
+          search.placeholder = teamSelected
+            ? (field.placeholder || "Search by name or email")
+            : "Choose a team first";
+          matches.hidden = !teamSelected || !showList;
+          search.setAttribute("aria-expanded", String(!matches.hidden));
+          if (!teamSelected || !showList) return;
+
+          const available = field.getOptions(form);
+          const query = search.value.trim().toLowerCase();
+          const visible = available.filter(function (user) {
+            return !query || (user.name + " " + user.email).toLowerCase().indexOf(query) !== -1;
+          });
+          if (!visible.length) {
+            matches.appendChild(el("p", "member-email-match-empty",
+              available.length ? "No users match your search." : "No registered users found."));
+            return;
+          }
+
+          visible.forEach(function (user) {
+            const option = el("button", "member-email-match" + (control.value === user.value ? " is-selected" : ""));
+            option.type = "button";
+            option.disabled = Boolean(user.disabled);
+            option.setAttribute("role", "option");
+            option.setAttribute("aria-selected", String(control.value === user.value));
+            option.appendChild(el("strong", "", user.name));
+            option.appendChild(el("span", "", user.email + (user.status ? " - " + user.status : "")));
+            option.addEventListener("click", function () {
+              control.value = user.value;
+              search.value = user.name + " (" + user.email + ")";
+              matches.hidden = true;
+              search.setAttribute("aria-expanded", "false");
+            });
+            matches.appendChild(option);
+          });
+        }
+
+        search.addEventListener("focus", function () {
+          if (control.value) {
+            control.value = "";
+            search.value = "";
+          }
+          drawUserOptions(true);
+        });
+        search.addEventListener("input", function () {
+          control.value = "";
+          drawUserOptions(true);
+        });
+        if (field.dependsOn) {
+          form.elements[field.dependsOn].addEventListener("change", function () {
+            control.value = "";
+            search.value = "";
+            drawUserOptions(search === document.activeElement);
+          });
+        }
+        drawUserOptions(false);
+      } else if (field.options) {
         control = el("select");
         field.options.forEach(function (item) {
           const option = el("option", "", item.label);
@@ -73,10 +241,12 @@
         control.type = field.type || "text";
         control.placeholder = field.placeholder || "";
       }
-      control.name = field.name;
-      control.id = field.name;
-      control.required = field.required !== false;
-      fieldGroup.appendChild(control);
+      if (!field.userPicker) {
+        control.name = field.name;
+        control.id = field.name;
+        control.required = field.required !== false;
+        fieldGroup.appendChild(control);
+      }
       form.appendChild(fieldGroup);
     });
 
@@ -86,14 +256,25 @@
     const submit = el("button", "primary full", submitLabel);
     submit.type = "submit";
     form.appendChild(submit);
-    form.addEventListener("submit", function (event) {
+    form.addEventListener("submit", async function (event) {
       event.preventDefault();
+
       const values = {};
-      fields.forEach(function (field) { values[field.name] = form.elements[field.name].value; });
+      fields.forEach(function (field) {
+        values[field.name] = form.elements[field.name].value;
+      });
+
       error.textContent = "";
-      if (onSubmit(values, error)) {
-        dialog.close();
-        app.refreshPage();
+
+      try {
+        const success = await onSubmit(values, error);
+
+        if (success) {
+          dialog.close();
+          app.refreshPage();
+        }
+      } catch (err) {
+        error.textContent = err.message || "Something went wrong.";
       }
     });
     dialog.appendChild(form);
@@ -104,19 +285,266 @@
     dialog.showModal();
   }
 
+  function renderProjectMembers(root, teamId) {
+    const team = app.getTeamDetails(teamId);
+    if (!team) {
+      root.appendChild(el("p", "muted", "This project is unavailable."));
+      return;
+    }
+
+    const currentEmail = String(app.currentEmail() || "").trim().toLowerCase();
+    const isOwner = team.ownerEmail === currentEmail;
+    const users = readList("users");
+    const invitations = readList(invitationsKey);
+    const heading = el("div", "project-member-toolbar");
+    heading.appendChild(el("h2", "", "Project members"));
+    if (isOwner) {
+      const inviteButton = el("button", "primary", "Invite Member");
+      inviteButton.type = "button";
+      inviteButton.addEventListener("click", function () {
+        openProjectInviteForm(root, team, users, invitations, currentEmail);
+      });
+      heading.appendChild(inviteButton);
+    }
+    root.appendChild(heading);
+
+    const memberEmails = (team.memberEmails || []).slice();
+    if (team.ownerEmail && memberEmails.indexOf(team.ownerEmail) === -1) {
+      memberEmails.unshift(team.ownerEmail);
+    }
+    const uniqueEmails = Array.from(new Set(memberEmails.map(function (email) {
+      return String(email || "").trim().toLowerCase();
+    }).filter(Boolean)));
+    const grid = el("div", "project-member-grid");
+    if (!uniqueEmails.length) {
+      grid.appendChild(el("p", "muted", "No members are listed for this project."));
+    }
+
+    uniqueEmails.forEach(function (email) {
+      const user = users.find(function (item) {
+        return String(item.email || "").trim().toLowerCase() === email;
+      });
+      const name = email === currentEmail
+        ? app.currentUser()
+        : String(user && user.name || email);
+      const card = el("article", "project-member-card");
+      const picture = localStorage.getItem("avatar:" + email);
+      const avatar = el("div", "project-member-avatar", picture ? "" :
+        (String(name || "?").trim().charAt(0).toUpperCase() || "?"));
+      avatar.setAttribute("role", "img");
+      avatar.setAttribute("aria-label", name + " profile picture");
+      if (picture) {
+        avatar.style.backgroundImage = "url(" + picture + ")";
+        avatar.classList.add("has-picture");
+      }
+      const identity = el("div", "project-member-identity");
+      identity.appendChild(el("strong", "", name || email));
+      identity.appendChild(el("span", "", email));
+      const role = team.ownerEmail === email ? "Project owner" :
+        (email === currentEmail ? "You" : "Member");
+      card.appendChild(avatar);
+      card.appendChild(identity);
+      card.appendChild(el("span", "project-member-role", role));
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  }
+
+  function openProjectInviteForm(root, team, users, invitations, currentEmail) {
+    const joinedEmails = new Set((team.memberEmails || []).map(function (email) {
+      return String(email || "").trim().toLowerCase();
+    }));
+    if (team.ownerEmail) joinedEmails.add(team.ownerEmail);
+    const pendingEmails = new Set(invitations.filter(function (invitation) {
+      return String(invitation.teamId) === String(team.id) &&
+        invitation.status === "pending";
+    }).map(function (invitation) {
+      return String(invitation.email || "").trim().toLowerCase();
+    }));
+    const registeredUsers = users.map(function (user) {
+      return {
+        name: String(user.name || user.email || ""),
+        email: String(user.email || "").trim().toLowerCase()
+      };
+    }).filter(function (user, index, all) {
+      return user.email && user.email !== currentEmail &&
+        all.findIndex(function (item) { return item.email === user.email; }) === index;
+    });
+
+    openForm(
+      root,
+      "Invite a member",
+      "Choose a registered user to invite to " + team.name + ".",
+      [{
+        name: "inviteEmail",
+        label: "Registered user",
+        placeholder: "Search by name or email",
+        userPicker: true,
+        getOptions: function () {
+          return registeredUsers.map(function (user) {
+            const joined = joinedEmails.has(user.email);
+            const pending = !joined && pendingEmails.has(user.email);
+            return {
+              value: user.email,
+              name: user.name,
+              email: user.email,
+              status: joined ? "joined" : pending ? "pending" : "",
+              disabled: joined || pending
+            };
+          });
+        }
+      }],
+      "Send Invitation",
+      function (values, error) {
+        const inviteEmail = String(values.inviteEmail || "").trim().toLowerCase();
+        if (!registeredUsers.some(function (user) { return user.email === inviteEmail; }) ||
+            inviteEmail === currentEmail) {
+          error.textContent = "Choose a registered user to invite.";
+          return false;
+        }
+        if (joinedEmails.has(inviteEmail)) {
+          error.textContent = "This user is already a member of this project.";
+          return false;
+        }
+        if (pendingEmails.has(inviteEmail)) {
+          error.textContent = "This user already has a pending invitation.";
+          return false;
+        }
+
+        invitations.push({
+          id: makeId(),
+          teamId: team.id,
+          teamName: team.name,
+          email: inviteEmail,
+          invitedBy: app.currentUser(),
+          status: "pending",
+          createdAt: Date.now()
+        });
+        writeList(invitationsKey, invitations);
+        return true;
+      }
+    );
+  }
+
   function renderMembersPage(root) {
     root.appendChild(app.helpers.pageHeader("Team Members", "Manage your team, invite classmates, and balance workloads."));
 
-    const email = (localStorage.getItem("currentEmail") || "").trim().toLowerCase();
+    const email = app.currentEmail().trim().toLowerCase();
     const currentUser = app.currentUser() || "User";
     const teams = readList(teamsKey);
     const invitations = readList(invitationsKey);
     const users = readList("users");
-    const tasks = app.getTasks();
-    const activeTeams = teams.filter(function (team) {
-      return Array.isArray(team.memberEmails) && team.memberEmails.indexOf(email) !== -1;
+    const registeredUsers = [];
+    users.forEach(function (user) {
+      const userEmail = String(user.email || "").trim().toLowerCase();
+      if (!userEmail || registeredUsers.some(function (item) { return item.email === userEmail; })) return;
+      registeredUsers.push({
+        name: String(user.name || userEmail),
+        email: userEmail
+      });
     });
+    const tasks = app.getTasks();
+    const visibleTeamIds = new Set(app.getTeams().map(function (team) { return String(team.id); }));
+    const activeTeams = teams.filter(function (team) { return visibleTeamIds.has(String(team.id)); });
     const inviteableTeams = activeTeams.filter(function (team) { return team.ownerEmail === email; });
+
+    function tasksForMember(member) {
+      const memberEmail = String(member.email || "").trim().toLowerCase();
+      const memberId = String(member.id || "");
+      const memberName = String(member.name || "").trim().toLowerCase();
+      return app.getTasks().filter(function (task) {
+        const taskAssigneeId = String(task.assigneeId || "");
+        const taskEmail = String(task.assigneeEmail ||
+          (taskAssigneeId.indexOf("@") !== -1 ? taskAssigneeId : "")).trim().toLowerCase();
+        if (memberEmail && taskEmail) return taskEmail === memberEmail;
+        if (memberId && taskAssigneeId && taskAssigneeId.indexOf("@") === -1) {
+          return taskAssigneeId === memberId;
+        }
+        const taskAssignee = String(task.assignee || "").trim().toLowerCase();
+        return taskAssignee === memberName || Boolean(memberEmail && taskAssignee === memberEmail);
+      });
+    }
+
+    function openTasksPanel(title, panelTasks, fullPageUrl, opener) {
+      const backdrop = el("div", "member-task-panel-backdrop");
+      const panel = el("aside", "member-task-panel");
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-modal", "true");
+      panel.setAttribute("aria-labelledby", "member-task-panel-title");
+
+      const header = el("div", "member-task-panel-header");
+      header.appendChild(el("h2", "", title)).id = "member-task-panel-title";
+      const closeButton = el("button", "member-task-panel-close", "×");
+      closeButton.type = "button";
+      closeButton.setAttribute("aria-label", "Close tasks panel");
+      header.appendChild(closeButton);
+      panel.appendChild(header);
+
+      const taskList = el("div", "member-task-panel-list");
+      const statusLabels = {
+        todo: "To Do",
+        progress: "In Progress",
+        review: "Review",
+        done: "Done"
+      };
+      if (!panelTasks.length) {
+        taskList.appendChild(el("p", "member-task-panel-empty", "No tasks yet"));
+      }
+      panelTasks.forEach(function (task) {
+        const card = el("article", "member-task-panel-task");
+        card.appendChild(el("h3", "", task.title || "Untitled task"));
+        const assigneeEmail = String(task.assigneeEmail ||
+          (String(task.assigneeId || "").indexOf("@") !== -1 ? task.assigneeId : "")).trim();
+        let assignee = String(task.assignee || assigneeEmail || "Unassigned");
+        if (assigneeEmail && assignee.toLowerCase() !== assigneeEmail.toLowerCase()) {
+          assignee += " (" + assigneeEmail + ")";
+        }
+        [
+          ["Assigned to", assignee],
+          ["Status", statusLabels[task.status] || task.status || "To Do"],
+          ["Priority", task.priority || "Medium"],
+          ["Due date", task.due ? app.helpers.fmtDate(app.helpers.parseDate(task.due)) : "No due date"]
+        ].forEach(function (detail) {
+          const row = el("div", "member-task-panel-detail");
+          row.appendChild(el("span", "", detail[0]));
+          row.appendChild(el("strong", "", String(detail[1])));
+          card.appendChild(row);
+        });
+        taskList.appendChild(card);
+      });
+      panel.appendChild(taskList);
+
+      const footer = el("div", "member-task-panel-footer");
+      const fullPageLink = el("a", "member-task-panel-open", "Open full page");
+      fullPageLink.href = fullPageUrl;
+      footer.appendChild(fullPageLink);
+      panel.appendChild(footer);
+      backdrop.appendChild(panel);
+      root.appendChild(backdrop);
+
+      let closing = false;
+      const previousFocus = opener || document.activeElement;
+      function closePanel() {
+        if (closing) return;
+        closing = true;
+        document.removeEventListener("keydown", handleKeydown);
+        backdrop.classList.remove("is-open");
+        window.setTimeout(function () {
+          backdrop.remove();
+          if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+        }, 200);
+      }
+      function handleKeydown(event) {
+        if (event.key === "Escape") closePanel();
+      }
+      closeButton.addEventListener("click", closePanel);
+      backdrop.addEventListener("click", function (event) {
+        if (event.target === backdrop) closePanel();
+      });
+      document.addEventListener("keydown", handleKeydown);
+      closeButton.focus();
+      window.requestAnimationFrame(function () { backdrop.classList.add("is-open"); });
+    }
 
     if (!storageListenerAdded) {
       window.addEventListener("storage", function (event) {
@@ -148,6 +576,19 @@
 
     activeTeams.forEach(function (team) {
       const card = el("article", "team-workspace-card");
+      const projectUrl = "myTasks.html?team=" + encodeURIComponent(team.id) + "&tab=tasks";
+      card.tabIndex = 0;
+      card.setAttribute("role", "link");
+      card.setAttribute("aria-label", "Open project " + team.name);
+      card.addEventListener("click", function (event) {
+        if (event.target.closest("button, a")) return;
+        window.location.href = projectUrl;
+      });
+      card.addEventListener("keydown", function (event) {
+        if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        window.location.href = projectUrl;
+      });
       const heading = el("div", "team-workspace-heading");
       const titleArea = el("div", "team-workspace-title");
       titleArea.appendChild(el("h2", "", team.name));
@@ -165,7 +606,8 @@
       const copyButton = el("button", "team-copy-button", "Copy");
       copyButton.type = "button";
       copyButton.setAttribute("aria-label", "Copy team invite code");
-      copyButton.addEventListener("click", function () {
+      copyButton.addEventListener("click", function (event) {
+        event.stopPropagation();
         function copyFallback() { window.prompt("Copy this team invite code", team.code); }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(team.code).then(function () {
@@ -179,8 +621,16 @@
       codeArea.appendChild(copyButton);
       footer.appendChild(codeArea);
       const chatLink = el("a", "team-chat-link", "Group Chat");
-      chatLink.href = "Messages.html?team=" + encodeURIComponent(team.id);
+      chatLink.href = "myTasks.html?team=" + encodeURIComponent(team.id) + "&tab=chat";
+      chatLink.addEventListener("click", function (event) { event.stopPropagation(); });
       footer.appendChild(chatLink);
+      const openTasks = el("button", "team-open-tasks", "Open Tasks");
+      openTasks.type = "button";
+      openTasks.addEventListener("click", function (event) {
+        event.stopPropagation();
+        window.location.href = projectUrl;
+      });
+      footer.appendChild(openTasks);
       card.appendChild(footer);
       teamList.appendChild(card);
     });
@@ -197,6 +647,7 @@
           memberMap.set(name.toLowerCase(), {
             name: name,
             email: memberEmail,
+            id: account && String(account.id || account._id || ""),
             role: isOwner ? "Leader" : "Member"
           });
         }
@@ -207,13 +658,14 @@
         memberMap.set(name.toLowerCase(), {
           name: name,
           email: name === currentUser ? email : "",
+          id: name === currentUser ? app.currentUserId() : "",
           role: name === currentUser ? "You" : "Task assignee"
         });
       }
     });
 
     const members = Array.from(memberMap.values()).map(function (member) {
-      const assigned = tasks.filter(function (task) { return task.assignee === member.name; });
+      const assigned = tasksForMember(member);
       const completed = assigned.filter(function (task) { return task.status === "done"; }).length;
       const overdue = assigned.filter(function (task) {
         return task.status !== "done" && task.due && app.helpers.isOverdue(task);
@@ -221,6 +673,7 @@
       return {
         name: member.name,
         email: member.email,
+        id: member.id,
         role: member.role,
         assigned: assigned,
         completed: completed,
@@ -285,22 +738,21 @@
       openForm(root, "Create a team", "Set up a shared workspace and invite your classmates.", [
         { name: "name", label: "Team name", placeholder: "e.g. CS 401 · Group 4", type: "text" },
         { name: "description", label: "Description (optional)", placeholder: "What is this team working on?", type: "text", required: false }
-      ], "Create Team", function (values, error) {
+      ], "Create Team", async function (values, error) {
         const name = values.name.trim();
         if (!name) {
           error.textContent = "Enter a team name to continue.";
           return false;
         }
-        teams.push({
-          id: makeId(),
-          name: name,
-          description: values.description.trim(),
-          code: makeInviteCode(teams),
-          ownerEmail: email,
-          memberEmails: [email],
-          createdAt: new Date().toISOString()
+        await apiRequest("/teams", {
+          method: "POST",
+          body: JSON.stringify({
+            name: name,
+            description: values.description.trim()
+          })
         });
-        writeList(teamsKey, teams);
+        refreshTeamsInBackground(root, true);
+
         return true;
       });
     }
@@ -336,60 +788,110 @@
       });
     });
 
+
     inviteButton.addEventListener("click", function () {
       const fields = [
-        { name: "inviteEmail", label: "Member email", placeholder: "classmate@example.com", type: "email" }
-      ];
-      if (inviteableTeams.length) {
-        fields.push({
+        {
           name: "teamId",
           label: "Team",
-          options: inviteableTeams.map(function (team) { return { value: team.id, label: team.name }; })
-        });
-      }
+          options: [{ value: "", label: "Choose a team" }].concat(inviteableTeams.map(function (team) {
+            return { value: team.id, label: team.name };
+          }))
+        },
+        {
+          name: "inviteEmail",
+          label: "Registered user",
+          placeholder: "Search by name or email",
+          userPicker: true,
+          dependsOn: "teamId",
+          getOptions: function (form) {
+            const team = inviteableTeams.find(function (item) {
+              return String(item.id) === String(form.elements.teamId.value);
+            });
+            if (!team) return [];
+            const joinedEmails = new Set((team.memberEmails || []).map(function (memberEmail) {
+              return String(memberEmail).trim().toLowerCase();
+            }));
+            const pendingEmails = new Set(invitations.filter(function (invitation) {
+              return String(invitation.teamId) === String(team.id) &&
+                invitation.status === "pending";
+            }).map(function (invitation) {
+              return String(invitation.email || "").trim().toLowerCase();
+            }));
+            return registeredUsers.filter(function (user) {
+              return user.email !== email;
+            }).map(function (user) {
+              const joined = joinedEmails.has(user.email);
+              const pending = !joined && pendingEmails.has(user.email);
+              return {
+                value: user.email,
+                name: user.name,
+                email: user.email,
+                status: joined ? "joined" : pending ? "pending" : "",
+                disabled: joined || pending
+              };
+            });
+          }
+        }
+      ];
 
-      openForm(root, "Invite a member", "Enter the email of the person you want to invite.", fields, "Send Invitation", function (values, error) {
-        const inviteEmail = values.inviteEmail.trim().toLowerCase();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail)) {
-          error.textContent = "Enter a valid email address.";
-          return false;
+      openForm(
+        root,
+        "Invite a member",
+        "Choose a team, then search or select a registered user. Joined and pending users are disabled.",
+        fields,
+        "Send Invitation",
+        function (values, error) {
+          const inviteEmail = values.inviteEmail.trim().toLowerCase();
+          if (!inviteableTeams.length) {
+            error.textContent = "Create or own a team before sending an invitation.";
+            return false;
+          }
+
+          const team = inviteableTeams.find(function (item) {
+            return item.id === values.teamId;
+          });
+
+          if (!team) {
+            error.textContent = "Choose a team before sending the invitation.";
+            return false;
+          }
+
+          const invitee = registeredUsers.find(function (user) { return user.email === inviteEmail; });
+          if (!invitee || inviteEmail === email) {
+            error.textContent = "Choose a registered user to invite.";
+            return false;
+          }
+          if ((team.memberEmails || []).some(function (memberEmail) {
+            return String(memberEmail).trim().toLowerCase() === inviteEmail;
+          })) {
+            error.textContent = "This user is already in the selected team.";
+            return false;
+          }
+          if (invitations.some(function (invitation) {
+            return String(invitation.teamId) === String(team.id) &&
+              String(invitation.email || "").trim().toLowerCase() === inviteEmail &&
+              invitation.status === "pending";
+          })) {
+            error.textContent = "This user already has a pending invitation to this team.";
+            return false;
+          }
+
+          invitations.push({
+            id: makeId(),
+            teamId: team.id,
+            teamName: team.name,
+            email: inviteEmail,
+            invitedBy: currentUser,
+            status: "pending",
+            createdAt: Date.now()
+          });
+          writeList(invitationsKey, invitations);
+          return true;
         }
-        if (inviteEmail === email) {
-          error.textContent = "You are already a member of this team.";
-          return false;
-        }
-        if (!inviteableTeams.length) {
-          error.textContent = "Create or own a team before sending an invitation.";
-          return false;
-        }
-        const team = teams.find(function (item) { return item.id === values.teamId; });
-        if (!team) {
-          error.textContent = "Choose a team before sending the invitation.";
-          return false;
-        }
-        if (team.memberEmails.indexOf(inviteEmail) !== -1) {
-          error.textContent = "This person is already a team member.";
-          return false;
-        }
-        const duplicate = invitations.some(function (invitation) {
-          return invitation.teamId === team.id && invitation.email === inviteEmail && invitation.status === "pending";
-        });
-        if (duplicate) {
-          error.textContent = "An invitation is already pending for this email.";
-          return false;
-        }
-        invitations.push({
-          id: makeId(),
-          teamId: team.id,
-          email: inviteEmail,
-          invitedBy: currentUser,
-          status: "pending",
-          createdAt: new Date().toISOString()
-        });
-        writeList(invitationsKey, invitations);
-        return true;
-      });
+      );
     });
+
 
     search.addEventListener("input", drawMembers);
     filter.addEventListener("change", drawMembers);
@@ -462,7 +964,13 @@
           ? el("span", "member-health needs-attention", member.overdue + " overdue")
           : el("span", "member-health on-track", member.assigned.length ? "On Track" : "No tasks yet"));
         const viewTasks = el("a", "member-view-tasks", "View Tasks");
-        viewTasks.href = "MyTasks.html?member=" + encodeURIComponent(member.name);
+        const memberTasksUrl = "myTasks.html?member=" + encodeURIComponent(member.name);
+        viewTasks.href = memberTasksUrl;
+        viewTasks.addEventListener("click", function (event) {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          openTasksPanel(member.name + "'s Tasks", tasksForMember(member), memberTasksUrl, event.currentTarget);
+        });
         footer.appendChild(viewTasks);
         const ownedTeam = activeTeams.find(function (team) {
           return team.ownerEmail === email && team.memberEmails.indexOf(member.email) !== -1;
@@ -523,14 +1031,15 @@
     function buildReceivedInvitations() {
       const panel = el("section", "team-invitation-panel");
       const receivedInvites = invitations.filter(function (invitation) {
-        return invitation.status === "pending" && invitation.email === email;
+        return invitation.status === "pending" &&
+          String(invitation.email || "").trim().toLowerCase() === email;
       });
       appendInvitationHeading(panel, "Team Invitations for You", receivedInvites.length + " pending");
       if (!receivedInvites.length) {
         panel.appendChild(el("p", "invitation-empty", "Invitations sent to your account will appear here."));
       }
       receivedInvites.forEach(function (invitation) {
-        const team = teams.find(function (item) { return item.id === invitation.teamId; });
+        const team = teams.find(function (item) { return String(item.id) === String(invitation.teamId); });
         const row = el("div", "received-invitation-row");
         const details = el("div", "invitation-details");
         details.appendChild(el("strong", "", team ? team.name : "Team invitation"));
@@ -565,8 +1074,11 @@
       });
       return panel;
     }
+
+    refreshTeamsInBackground(root, false);
   }
 
+  app.renderProjectMembers = renderProjectMembers;
   app.registerPage("members", renderMembersPage);
   function initializeMembersPage() { app.startPage("members"); }
   if (document.readyState === "loading") {
