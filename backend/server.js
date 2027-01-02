@@ -10,6 +10,8 @@ require("dotenv").config();
 const connectDB = require("./config/db");
 
 const app = express();
+app.use("/uploads", express.static("uploads"));
+app.use("/api/profile", require("./profileUpload"));
 
 app.use(cors());
 app.use(express.json());
